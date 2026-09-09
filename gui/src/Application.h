@@ -41,6 +41,9 @@ public:
 
     void startHelper();
 
+    /// Reconciles the per-user Dolphin service menu with the FileManagerIntegration setting.
+    void applyFileManagerIntegration();
+
     FileTableModel *fileModel() const { return m_model; }
     EditPanelController *editPanel() const { return m_editPanel; }
     AlbumArtController *albumArt() const { return m_albumArt; }

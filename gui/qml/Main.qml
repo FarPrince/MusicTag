@@ -14,10 +14,29 @@ Kirigami.ApplicationWindow {
 
     minimumWidth: Kirigami.Units.gridUnit * 40
     minimumHeight: Kirigami.Units.gridUnit * 28
-    width: Kirigami.Units.gridUnit * 62
-    height: Kirigami.Units.gridUnit * 40
+    width: Config.windowWidth > 0 ? Config.windowWidth : Kirigami.Units.gridUnit * 62
+    height: Config.windowHeight > 0 ? Config.windowHeight : Kirigami.Units.gridUnit * 40
 
     readonly property bool sidebarVisible: App.editPanel.enabled
+
+    onClosing: (close) => {
+        if (App.hasDirty()) {
+            close.accepted = false
+            quitDialog.open()
+            return
+        }
+        Config.windowWidth = root.width
+        Config.windowHeight = root.height
+        Config.save()
+    }
+
+    Kirigami.PromptDialog {
+        id: quitDialog
+        title: i18nc("@title:window", "Discard changes?")
+        subtitle: i18n("Some changes could not be saved. Quit and discard them?")
+        standardButtons: Kirigami.Dialog.Discard | Kirigami.Dialog.Cancel
+        onDiscarded: Qt.quit()
+    }
 
     globalDrawer: Kirigami.GlobalDrawer {
         isMenu: true

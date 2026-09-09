@@ -14,6 +14,10 @@
       <label>Add an "Edit Tags with MusicTag" entry to Dolphin's context menu</label>
       <default>false</default>
     </entry>
+    <!-- Window size only; position is left to the compositor (Wayland-correct). 0 = use the
+         built-in default. -->
+    <entry name="WindowWidth" type="Int"><default>0</default></entry>
+    <entry name="WindowHeight" type="Int"><default>0</default></entry>
   </group>
 
   <group name="Lyrics">

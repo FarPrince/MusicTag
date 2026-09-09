@@ -9,8 +9,10 @@
 #include <KLocalizedString>
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <QProcess>
 #include <QProcessEnvironment>
 #include <QSet>
 #include <QStandardPaths>
@@ -32,6 +34,26 @@ QString normalizeSeparatorValue(const QString &value)
             parts << t;
     }
     return parts.join(QStringLiteral(", "));
+}
+
+// Kept in sync with packaging/fedora/org.kde.musictag.servicemenu.desktop. Written verbatim
+// to the per-user servicemenu dir by the "File manager integration" toggle so the feature
+// works from a plain `cmake --build` too, not only from the installed RPM.
+const char *const kServiceMenu = R"([Desktop Entry]
+Type=Service
+MimeType=inode/directory;audio/mpeg;audio/mp4;audio/flac;audio/ogg;audio/x-wav;audio/x-ms-wma;audio/x-ape;audio/x-wavpack;audio/x-matroska;
+Actions=openMusicTag;
+
+[Desktop Action openMusicTag]
+Name=Edit Tags with MusicTag
+Icon=org.kde.musictag
+Exec=musictag %U
+)";
+
+QString userServiceMenuPath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+        + QStringLiteral("/kio/servicemenus/org.kde.musictag.desktop");
 }
 
 QString resolveCoreHost()
@@ -100,6 +122,9 @@ Application::Application(QObject *parent)
             m_albumArt->noteDiskArt(path, bytes);
         });
     });
+
+    connect(MusicTagSettings::self(), &MusicTagSettings::FileManagerIntegrationChanged,
+            this, &Application::applyFileManagerIntegration);
 }
 
 Application::~Application()
@@ -118,6 +143,34 @@ void Application::startHelper()
     }
     qInfo("musictag: starting helper %s", qUtf8Printable(host));
     m_client->start(host);
+
+    applyFileManagerIntegration(); // reconcile the on-disk state with the setting at startup
+}
+
+void Application::applyFileManagerIntegration()
+{
+    const bool wanted = MusicTagSettings::fileManagerIntegration();
+    const QString path = userServiceMenuPath();
+    const bool present = QFileInfo::exists(path);
+    if (wanted == present)
+        return;
+
+    if (wanted) {
+        QDir().mkpath(QFileInfo(path).absolutePath());
+        QFile f(path);
+        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            f.write(kServiceMenu);
+            f.close();
+        } else {
+            setStatus(i18n("Could not add the Dolphin menu entry."));
+            return;
+        }
+    } else {
+        QFile::remove(path);
+    }
+
+    // Rebuild KDE's service cache so Dolphin picks up the change without a re-login.
+    QProcess::startDetached(QStringLiteral("kbuildsycoca6"), {QStringLiteral("--noincremental")});
 }
 
 int Application::dirtyCount() const
