@@ -23,7 +23,7 @@ Source0:        %{name}-%{version}.tar.gz
 
 ExclusiveArch:  x86_64
 
-# --- Native GUI build deps ---
+# --- Native GUI build deps (must match gui/CMakeLists.txt's find_package calls) ---
 BuildRequires:  cmake
 BuildRequires:  ninja-build
 BuildRequires:  gcc-c++
@@ -34,16 +34,12 @@ BuildRequires:  cmake(Qt6Qml)
 BuildRequires:  cmake(Qt6Quick)
 BuildRequires:  cmake(Qt6QuickControls2)
 BuildRequires:  cmake(Qt6Widgets)
-BuildRequires:  cmake(KF6Kirigami)
-BuildRequires:  cmake(KF6I18n)
-BuildRequires:  cmake(KF6CoreAddons)
-BuildRequires:  cmake(KF6Config)
-BuildRequires:  cmake(KF6ConfigWidgets)
-BuildRequires:  cmake(KF6XmlGui)
-BuildRequires:  cmake(KF6ItemModels)
-BuildRequires:  cmake(KF6IconThemes)
-BuildRequires:  cmake(KF6KIO)
-BuildRequires:  cmake(KF6Crash)
+BuildRequires:  qt6-qtdeclarative-devel
+BuildRequires:  kf6-kcoreaddons-devel
+BuildRequires:  kf6-ki18n-devel
+BuildRequires:  kf6-kconfig-devel
+BuildRequires:  kf6-kcrash-devel
+BuildRequires:  kf6-kirigami-devel
 # --- Helper build deps ---
 BuildRequires:  dotnet-sdk-%{dotnet_version}
 # --- Validation ---
@@ -133,7 +129,7 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &> /dev/null || :
 kbuildsycoca6 --noincremental &> /dev/null || :
 
 %changelog
-* Tue Sep 09 2026 FarPrince <noreply@example.com> - 2.0.0-1
+* Wed Sep 09 2026 FarPrince <noreply@example.com> - 2.0.0-1
 - Rewrite the UI as a native Qt 6 / KDE Frameworks 6 / Kirigami application that runs
   natively on Wayland; drop the Avalonia front-end.
 - Tag logic (MusicTag.Core / ATL.NET) is unchanged, now reached through a bundled headless
