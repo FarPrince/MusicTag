@@ -1,112 +1,164 @@
 %global dotnet_version 8.0
-# A self-contained `dotnet publish` output has no native C/C++ debug sources for rpmbuild's
-# find-debuginfo to collect — without this, %install leaves an empty debugsourcefiles.list and
-# the auto-generated -debugsource subpackage fails with "Empty %files file".
-%global debug_package %{nil}
+%global appid org.kde.musictag
 
-# The self-contained publish output ships libcoreclrtraceptprovider.so, which links against
-# liblttng-ust.so.0 for optional LTTng diagnostics tracing. It's dlopen'd lazily by coreclr only
-# if a tracing session is explicitly requested, so its absence isn't fatal to the app — but
-# rpmbuild's automatic dependency scanner still emits a hard Requires from its ELF NEEDED entry.
-# Fedora 44's lttng-ust (2.14) only ships the newer liblttng-ust.so.1 SONAME, so the auto-generated
-# requirement is unsatisfiable there; exclude it rather than pull in a compat package that doesn't
-# exist on this release.
-%global __requires_exclude ^liblttng-ust\\.so\\.0.*$
-
-# MusicTag Fedora RPM — Linux counterpart of installer/MusicTag.iss's Windows Inno Setup
-# installer. Packages a self-contained `dotnet publish` (Avalonia app + its own .NET runtime,
-# so users don't need dotnet installed) rather than building against Fedora's system dotnet
-# packages the way an official Fedora repo submission eventually would — self-contained is the
-# simpler, more portable path for a third-party RPM distributed outside Fedora's own repos.
+# MusicTag Fedora RPM. Two toolchains:
+#   * gui/  — native C++ / Qt 6 / KDE Frameworks 6 / Kirigami front-end, built with CMake.
+#   * core-host/ — headless .NET 8 JSON-RPC helper (wraps MusicTag.Core / ATL.NET), published
+#     framework-dependent so it needs only the shared dotnet-runtime, not its own copy.
 #
-# Unlike the Windows installer's [Run] section, this spec's %post deliberately does NOT call
-# `musictag --register-file-manager` automatically. RPM %post scriptlets run as root during
-# `dnf install`, not as the desktop user — LinuxFileManagerIntegrationService.Register() writes
-# to the *invoking user's* home directory (~/.local/share/...), so running it from %post would
-# register the integration for root, not for whichever user actually uses the app. Registering
-# the file-manager integration is therefore a manual, per-user opt-in via the app's own
-# Settings window (the "File manager integration" toggle), exactly like on Windows the setting
-# is user-controllable — only the *install-time automation* differs, for a real reason.
+# packaging/windows/MusicTag.iss is the dormant Windows Inno Setup counterpart for a future,
+# separate Windows front-end and is not used here.
 #
-# Build: see installer/fedora/build-rpm.sh, which stages a source tarball and runs
-# `rpmbuild -ba musictag.spec`. Requires network access during %build (NuGet restore), same as
-# any `dotnet publish`/`dotnet restore` invocation — not vendored for offline/mock builds.
+# Build: packaging/fedora/build-rpm.sh stages a git-archive tarball and runs `rpmbuild -ba`.
+# Network access is required during %build (NuGet restore for the helper).
 
 Name:           musictag
-Version:        1.15.0
+Version:        2.0.0
 Release:        1%{?dist}
-Summary:        Audio file tag editor (Mp3tag-style)
+Summary:        Audio file tag editor for KDE (Mp3tag-style)
 
 License:        MIT
-URL:            https://github.com/FarPrince/MP3Tag
+URL:            https://github.com/FarPrince/MusicTag
 Source0:        %{name}-%{version}.tar.gz
 
-BuildRequires:  dotnet-sdk-%{dotnet_version}
-Requires:       (dotnet-runtime-%{dotnet_version} or true)
 ExclusiveArch:  x86_64
 
+# --- Native GUI build deps ---
+BuildRequires:  cmake
+BuildRequires:  ninja-build
+BuildRequires:  gcc-c++
+BuildRequires:  extra-cmake-modules
+BuildRequires:  cmake(Qt6Core)
+BuildRequires:  cmake(Qt6Gui)
+BuildRequires:  cmake(Qt6Qml)
+BuildRequires:  cmake(Qt6Quick)
+BuildRequires:  cmake(Qt6QuickControls2)
+BuildRequires:  cmake(Qt6Widgets)
+BuildRequires:  cmake(KF6Kirigami)
+BuildRequires:  cmake(KF6I18n)
+BuildRequires:  cmake(KF6CoreAddons)
+BuildRequires:  cmake(KF6Config)
+BuildRequires:  cmake(KF6ConfigWidgets)
+BuildRequires:  cmake(KF6XmlGui)
+BuildRequires:  cmake(KF6ItemModels)
+BuildRequires:  cmake(KF6IconThemes)
+BuildRequires:  cmake(KF6KIO)
+BuildRequires:  cmake(KF6Crash)
+# --- Helper build deps ---
+BuildRequires:  dotnet-sdk-%{dotnet_version}
+# --- Validation ---
+BuildRequires:  libappstream-glib
+BuildRequires:  desktop-file-utils
+
+# --- Native GUI runtime deps (most are auto-detected from the ELF, listed for clarity) ---
+Requires:       qt6-qtbase
+Requires:       qt6-qtdeclarative
+Requires:       qt6-qtquickcontrols2
+Requires:       qt6-qtwayland
+Requires:       qt6-qtsvg
+Requires:       kf6-kirigami
+Requires:       kf6-kirigami-addons
+Requires:       kf6-qqc2-desktop-style
+Requires:       plasma-integration
+Requires:       kf6-kitemmodels
+Requires:       kf6-kiconthemes
+Requires:       kf6-kio
+Requires:       breeze-icon-theme
+# --- Helper runtime dep ---
+Requires:       dotnet-runtime-%{dotnet_version}
+
 %description
-MusicTag is an open-source, Mp3tag-style audio tag editor: batch-edit ID3/Vorbis/APE/etc. tags
-and album art across 34 audio/container formats (MP3, FLAC, OGG, M4A, WAV, WMA, APE, MPC, WV,
-TTA, TAK, OptimFROG, and more), with undo/redo, multi-select batch editing, and LRCLib lyrics
-lookup. Built with Avalonia UI (.NET 8) — the same codebase runs on Windows and Linux.
+MusicTag is a Mp3tag-style audio tag editor for the KDE desktop. It batch-edits ID3, Vorbis
+comment, APE and other tag formats plus embedded album art across 34 audio/container formats
+(MP3, FLAC, OGG, M4A, WAV, WMA, APE, MPC, WV, TTA, TAK, OptimFROG, Matroska, and more), with
+session undo/redo, multi-select editing, and LRCLIB synced-lyrics lookup.
+
+The user interface is a native Qt 6 / KDE Frameworks 6 / Kirigami application that runs
+natively on Wayland. Tag reading and writing is done by a bundled headless helper
+(musictag-core) built on ATL.NET and reached over local JSON-RPC.
 
 %prep
 %setup -q
 
 %build
-dotnet publish src/MusicTag.App/MusicTag.App.csproj \
+# 1) Headless .NET helper (framework-dependent; no bundled runtime).
+dotnet publish core-host/MusicTag.CoreHost.csproj \
     -c Release \
     -r linux-x64 \
-    --self-contained true \
-    -p:PublishReadyToRun=false \
-    -o %{_builddir}/%{name}-%{version}/publish
+    --self-contained false \
+    -p:UseAppHost=true \
+    -o %{_builddir}/%{name}-%{version}/core-host-publish
+
+# 2) Native GUI.
+%cmake_kf6 -S gui -B %{_vpath_builddir}
+%cmake_build
 
 %install
-rm -rf %{buildroot}
+# GUI: installs musictag -> %{_bindir}, QML baked into the binary as a Qt resource,
+# plus icons/desktop/metainfo/servicemenu via CMake install rules in gui/.
+%cmake_install
 
-install -d %{buildroot}%{_libdir}/%{name}
-cp -a %{_builddir}/%{name}-%{version}/publish/. %{buildroot}%{_libdir}/%{name}/
+# Headless helper alongside its DLLs.
+install -d %{buildroot}%{_libdir}/%{name}/core-host
+cp -a %{_builddir}/%{name}-%{version}/core-host-publish/. %{buildroot}%{_libdir}/%{name}/core-host/
 
-install -d %{buildroot}%{_bindir}
-ln -s %{_libdir}/%{name}/MusicTag %{buildroot}%{_bindir}/%{name}
+# Desktop entry, AppStream metainfo, icon, Dolphin service menu.
+install -Dm644 packaging/fedora/%{appid}.desktop \
+    %{buildroot}%{_datadir}/applications/%{appid}.desktop
+install -Dm644 packaging/fedora/%{appid}.metainfo.xml \
+    %{buildroot}%{_datadir}/metainfo/%{appid}.metainfo.xml
+install -Dm644 packaging/fedora/%{appid}.servicemenu.desktop \
+    %{buildroot}%{_datadir}/kio/servicemenus/%{appid}.desktop
+install -Dm644 gui/icons/%{appid}.svg \
+    %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/%{appid}.svg
 
-install -Dm644 installer/fedora/musictag.desktop %{buildroot}%{_datadir}/applications/%{name}.desktop
-install -Dm644 src/MusicTag.App/Assets/logo.png %{buildroot}%{_datadir}/icons/hicolor/128x128/apps/%{name}.png
+%check
+appstream-util validate-relax --nonet \
+    %{buildroot}%{_datadir}/metainfo/%{appid}.metainfo.xml
+desktop-file-validate %{buildroot}%{_datadir}/applications/%{appid}.desktop
 
 %files
-%{_libdir}/%{name}/
+%license LICENSE
+%doc README.md
 %{_bindir}/%{name}
-%{_datadir}/applications/%{name}.desktop
-%{_datadir}/icons/hicolor/128x128/apps/%{name}.png
+%{_libdir}/%{name}/
+%{_datadir}/applications/%{appid}.desktop
+%{_datadir}/metainfo/%{appid}.metainfo.xml
+%{_datadir}/kio/servicemenus/%{appid}.desktop
+%{_datadir}/icons/hicolor/scalable/apps/%{appid}.svg
 
 %post
-update-desktop-database %{_datadir}/applications &> /dev/null || :
+update-desktop-database &> /dev/null || :
+touch --no-create %{_datadir}/icons/hicolor &> /dev/null || :
 gtk-update-icon-cache %{_datadir}/icons/hicolor &> /dev/null || :
+kbuildsycoca6 --noincremental &> /dev/null || :
 
 %postun
-update-desktop-database %{_datadir}/applications &> /dev/null || :
+update-desktop-database &> /dev/null || :
+touch --no-create %{_datadir}/icons/hicolor &> /dev/null || :
 gtk-update-icon-cache %{_datadir}/icons/hicolor &> /dev/null || :
+kbuildsycoca6 --noincremental &> /dev/null || :
 
 %changelog
+* Tue Sep 09 2026 FarPrince <noreply@example.com> - 2.0.0-1
+- Rewrite the UI as a native Qt 6 / KDE Frameworks 6 / Kirigami application that runs
+  natively on Wayland; drop the Avalonia front-end.
+- Tag logic (MusicTag.Core / ATL.NET) is unchanged, now reached through a bundled headless
+  JSON-RPC helper (musictag-core), published framework-dependent -> Requires dotnet-runtime
+  instead of bundling a private copy. Drops the debug_package and liblttng-ust.so.0 hacks
+  that only existed for the old self-contained publish.
+- Replace the GNOME/Nautilus script integration with a Dolphin service menu.
+- Ship AppStream metainfo; icon is now a scalable SVG named org.kde.musictag.
+
 * Fri Aug 14 2026 FarPrince <noreply@example.com> - 1.15.0-1
-- Version 1.15: fix column resize/drag-reorder (Avalonia.Controls.DataGrid's resize/reorder
-  properties default to disabled, unlike WPF), rename collisions on Linux's case-sensitive
-  filesystems, Nautilus Scripts multi-selection, and the album-art right-click menu (both
-  rendering nothing under FluentAvaloniaTheme and, once switched to MenuFlyout, opening far from
-  the cursor — replaced with a positioned owner window hosting a real MenuFlyoutPresenter).
-  Rewrote clipboard image copy/paste onto Avalonia's newer DataFormat.Bitmap API. Hid the
-  Windows-only Acrylic/Mica backdrop picker on Linux.
+- Version 1.15 (Avalonia): column resize/drag-reorder, Linux case-sensitive rename
+  collisions, Nautilus multi-selection, album-art right-click menu, clipboard image API.
 
 * Thu Aug 13 2026 FarPrince <noreply@example.com> - 1.14.0-1
-- Version 1.14: fix DataGrid column headers, gridlines, row selection/hover, and invalid-cell
-  indicators rendering invisible on Linux (missing SystemXxxColor resources backfilled in
-  App.axaml, since FluentAvaloniaTheme doesn't define the classic UWP-style keys that
-  Avalonia.Controls.DataGrid's bundled Fluent.xaml theme depends on).
+- Version 1.14 (Avalonia): DataGrid header/gridline/selection rendering on Linux.
 
 * Wed Aug 05 2026 FarPrince <noreply@example.com> - 1.13.0-1
-- Version 1.13: system accent color (PreferUserAccentColor via the freedesktop portal), Fedora
-  packaging fixes (build-rpm.sh version regex, liblttng-ust.so.0 requires-exclude).
+- Version 1.13 (Avalonia): system accent color, Fedora packaging fixes.
 
 * Wed Aug 05 2026 FarPrince <noreply@example.com> - 1.12.0-1
 - Version 1.12.

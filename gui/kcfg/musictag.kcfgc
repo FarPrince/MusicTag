@@ -1,0 +1,9 @@
+File=musictag.kcfg
+ClassName=MusicTagSettings
+NameSpace=MusicTag
+Singleton=true
+Mutators=true
+DefaultValueGetters=true
+GenerateProperties=true
+ParentInConstructor=false
+IncludeFiles=QStandardPaths

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+                          http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name="musictagrc"/>
+
+  <group name="General">
+    <entry name="LastFolder" type="Path">
+      <label>Folder shown when the application is next opened</label>
+      <default></default>
+    </entry>
+    <entry name="FileManagerIntegration" type="Bool">
+      <label>Add an "Edit Tags with MusicTag" entry to Dolphin's context menu</label>
+      <default>false</default>
+    </entry>
+  </group>
+
+  <group name="Lyrics">
+    <entry name="LyricsSearchDirectories" type="PathList">
+      <label>Folders scanned recursively by "Search Lyrics" for missing .lrc files</label>
+      <default></default>
+    </entry>
+  </group>
+
+  <group name="SeparatorNormalization">
+    <!-- Tag fields on which "Normalize Separators" replaces ";" with ", ".
+         Title/Album/Comment are unchecked by default (carried over from the previous
+         AppSettings default); the remaining string fields are on. -->
+    <entry name="NormalizeSeparatorFields" type="StringList">
+      <label>Fields affected by Normalize Separators</label>
+      <default>Artist,AlbumArtist,Composer,Genre</default>
+    </entry>
+  </group>
+
+  <group name="FileList">
+    <!-- Opaque QHeaderView::saveState() blob (base64) — column widths, order and the
+         hidden set for the toggleable columns, restored before first paint. -->
+    <entry name="ColumnState" type="String">
+      <default></default>
+    </entry>
+    <entry name="SortColumn" type="Int">
+      <default>-1</default>
+    </entry>
+    <entry name="SortOrder" type="Int">
+      <label>0 = ascending, 1 = descending</label>
+      <default>0</default>
+    </entry>
+
+    <!-- Default-visible data columns -->
+    <entry name="ShowTitle" type="Bool"><default>true</default></entry>
+    <entry name="ShowArtist" type="Bool"><default>true</default></entry>
+    <entry name="ShowAlbum" type="Bool"><default>true</default></entry>
+    <entry name="ShowTrackNumber" type="Bool"><default>true</default></entry>
+    <entry name="ShowYear" type="Bool"><default>true</default></entry>
+    <entry name="ShowDuration" type="Bool"><default>true</default></entry>
+
+    <!-- Hidden-by-default tag columns -->
+    <entry name="ShowAlbumArtist" type="Bool"><default>false</default></entry>
+    <entry name="ShowGenre" type="Bool"><default>false</default></entry>
+    <entry name="ShowComposer" type="Bool"><default>false</default></entry>
+    <entry name="ShowComment" type="Bool"><default>false</default></entry>
+    <entry name="ShowDiscNumber" type="Bool"><default>false</default></entry>
+
+    <!-- Hidden-by-default technical columns -->
+    <entry name="ShowCodec" type="Bool"><default>false</default></entry>
+    <entry name="ShowBitrate" type="Bool"><default>false</default></entry>
+    <entry name="ShowSampleRate" type="Bool"><default>false</default></entry>
+    <entry name="ShowChannels" type="Bool"><default>false</default></entry>
+    <entry name="ShowFileSize" type="Bool"><default>false</default></entry>
+    <entry name="ShowTagFormats" type="Bool"><default>false</default></entry>
+    <entry name="ShowModified" type="Bool"><default>false</default></entry>
+  </group>
+</kcfg>

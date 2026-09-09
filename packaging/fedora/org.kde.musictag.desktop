@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=MusicTag
+GenericName=Audio Tag Editor
+Comment=Edit tags and album art of audio files
+Exec=musictag %U
+Icon=org.kde.musictag
+Terminal=false
+Categories=Qt;KDE;AudioVideo;Audio;
+Keywords=tag;id3;mp3;flac;metadata;album art;lyrics;
+MimeType=audio/mpeg;audio/mp4;audio/flac;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/x-wav;audio/x-ms-wma;audio/x-ape;audio/x-musepack;audio/x-wavpack;audio/x-tta;audio/x-matroska;inode/directory;
+# X11 fallback: on Wayland the app_id is set programmatically via
+# QGuiApplication::setDesktopFileName("org.kde.musictag") and must match this file's basename.
+StartupWMClass=org.kde.musictag

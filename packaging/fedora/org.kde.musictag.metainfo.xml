@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metainfo. Validate with: appstreamcli validate org.kde.musictag.metainfo.xml -->
+<component type="desktop-application">
+  <id>org.kde.musictag</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>MusicTag</name>
+  <summary>Edit tags and album art of audio files</summary>
+
+  <description>
+    <p>
+      MusicTag is a Mp3tag-style audio tag editor for the KDE desktop. It batch-edits
+      ID3, Vorbis comment, APE and other tag formats, plus embedded album art, across a
+      wide range of audio and container formats — MP3, FLAC, Ogg, MP4/M4A, WAV, WMA,
+      Monkey's Audio, Musepack, WavPack, TTA, TAK, OptimFROG, Matroska and more.
+    </p>
+    <p>Features:</p>
+    <ul>
+      <li>Multi-select batch editing with mixed-value indicators</li>
+      <li>Inline editing directly in the file list, plus a dedicated edit panel</li>
+      <li>Session undo and redo for every edit, including renames</li>
+      <li>Album art replace, paste, copy, extract and remove</li>
+      <li>Automatic synced-lyrics download from LRCLIB</li>
+      <li>Configurable, persistent file-list columns</li>
+      <li>Dolphin "Edit Tags with MusicTag" service menu</li>
+    </ul>
+    <p>
+      The user interface is a native Qt&#160;6 / KDE Frameworks&#160;6 / Kirigami
+      application and runs natively on Wayland. Tag reading and writing is handled by a
+      bundled headless helper built on the ATL.NET library.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">org.kde.musictag.desktop</launchable>
+
+  <url type="homepage">https://github.com/FarPrince/MusicTag</url>
+  <url type="bugtracker">https://github.com/FarPrince/MusicTag/issues</url>
+  <url type="vcs-browser">https://github.com/FarPrince/MusicTag</url>
+
+  <developer id="io.github.farprince">
+    <name>FarPrince</name>
+  </developer>
+
+  <provides>
+    <binary>musictag</binary>
+  </provides>
+
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+  </categories>
+
+  <keywords>
+    <keyword>tag</keyword>
+    <keyword>id3</keyword>
+    <keyword>metadata</keyword>
+    <keyword>album art</keyword>
+    <keyword>lyrics</keyword>
+  </keywords>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="2.0.0" date="2026-09-09">
+      <description>
+        <p>
+          Complete rewrite of the user interface as a native Qt&#160;6 / KDE
+          Frameworks&#160;6 / Kirigami application. Runs natively on Wayland; drops the
+          previous Avalonia UI. Tag logic is unchanged, now reached through a headless
+          JSON-RPC helper process. Adds a Dolphin service menu for editing tags from the
+          file manager.
+        </p>
+      </description>
+    </release>
+  </releases>
+</component>

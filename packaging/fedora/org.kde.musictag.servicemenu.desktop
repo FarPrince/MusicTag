@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Service
+# KF6 ServiceMenu (Plasma 6 / KIO >= 5.85 flat format). Installed to
+# $XDG_DATA_DIRS/kio/servicemenus/org.kde.musictag.desktop by the RPM, and copied to
+# ~/.local/share/kio/servicemenus/ by the app's own "File manager integration" toggle.
+MimeType=inode/directory;audio/mpeg;audio/mp4;audio/flac;audio/ogg;audio/x-wav;audio/x-ms-wma;audio/x-ape;audio/x-wavpack;audio/x-matroska;
+Actions=openMusicTag;
+
+[Desktop Action openMusicTag]
+Name=Edit Tags with MusicTag
+Icon=org.kde.musictag
+Exec=musictag %U
