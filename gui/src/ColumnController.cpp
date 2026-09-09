@@ -5,6 +5,10 @@
 #include <KLocalizedString>
 #include <KRearrangeColumnsProxyModel>
 
+#include <QSortFilterProxyModel>
+
+#include <algorithm>
+
 namespace MusicTag {
 
 const QList<ColumnController::Def> &ColumnController::defs()
@@ -34,12 +38,31 @@ const QList<ColumnController::Def> &ColumnController::defs()
     return d;
 }
 
+FileTableModel::Column ColumnController::columnForKey(const QString &key)
+{
+    for (const auto &d : defs())
+        if (key == QLatin1String(d.settingKey))
+            return d.column;
+    return FileTableModel::FileNameCol;
+}
+
 ColumnController::ColumnController(FileTableModel *source, QObject *parent)
     : QObject(parent)
+    , m_sortProxy(new QSortFilterProxyModel(this))
     , m_proxy(new KRearrangeColumnsProxyModel(this))
 {
-    m_proxy->setSourceModel(source);
+    m_sortProxy->setSourceModel(source);
+    m_sortProxy->setSortRole(FileTableModel::SortRole);
+    m_sortProxy->setSortCaseSensitivity(Qt::CaseInsensitive);
+    m_sortProxy->setSortLocaleAware(true);
+    m_sortProxy->setDynamicSortFilter(true); // live re-sort as cells are edited
+    m_proxy->setSourceModel(m_sortProxy);
+
+    loadOrder();
+    m_sortSourceColumn = MusicTagSettings::sortColumn();
+    m_sortOrder = MusicTagSettings::sortOrder() == 1 ? 1 : 0;
     rebuild();
+    applySort();
 }
 
 QAbstractItemModel *ColumnController::model() const
@@ -47,32 +70,60 @@ QAbstractItemModel *ColumnController::model() const
     return m_proxy;
 }
 
-static bool settingOn(const char *key)
+static bool settingOn(const QString &key)
 {
-    if (!key || !*key)
+    if (key.isEmpty())
         return true;
-    auto *item = MusicTagSettings::self()->findItem(QLatin1String(key));
+    auto *item = MusicTagSettings::self()->findItem(key);
     return item && item->property().toBool();
+}
+
+void ColumnController::loadOrder()
+{
+    QStringList known;
+    for (const auto &d : defs())
+        if (d.settingKey && *d.settingKey)
+            known << QString::fromLatin1(d.settingKey);
+
+    m_order.clear();
+    for (const QString &k : MusicTagSettings::columnOrder())
+        if (known.contains(k) && !m_order.contains(k))
+            m_order << k;
+    for (const QString &k : known) // append keys the saved list didn't mention
+        if (!m_order.contains(k))
+            m_order << k;
 }
 
 void ColumnController::rebuild()
 {
     QList<int> cols;
-    for (const auto &d : defs())
-        if (d.alwaysOn || settingOn(d.settingKey))
-            cols << int(d.column);
+    cols << int(FileTableModel::FileNameCol); // always first
+    for (const QString &key : std::as_const(m_order))
+        if (settingOn(key))
+            cols << int(columnForKey(key));
     m_proxy->setSourceColumns(cols);
     Q_EMIT columnsChanged();
+    Q_EMIT sortChanged(); // the sorted column's visible index may have shifted
+}
+
+QStringList ColumnController::visibleKeys() const
+{
+    QStringList v{QString()}; // index 0 == File Name
+    for (const QString &key : m_order)
+        if (settingOn(key))
+            v << key;
+    return v;
 }
 
 QVariantList ColumnController::columns() const
 {
     QVariantList out;
     for (const auto &d : defs()) {
+        const QString key = QString::fromLatin1(d.settingKey);
         out.append(QVariantMap{
-            {QStringLiteral("key"), QString::fromLatin1(d.settingKey)},
+            {QStringLiteral("key"), key},
             {QStringLiteral("label"), i18n(d.label)},
-            {QStringLiteral("visible"), d.alwaysOn || settingOn(d.settingKey)},
+            {QStringLiteral("visible"), settingOn(key)},
             {QStringLiteral("alwaysOn"), d.alwaysOn},
         });
     }
@@ -89,6 +140,89 @@ void ColumnController::setVisible(const QString &settingKey, bool on)
     item->setProperty(on);
     MusicTagSettings::self()->save();
     rebuild();
+}
+
+void ColumnController::toggleSort(int visibleColumn)
+{
+    const int src = m_proxy->sourceColumnForProxyColumn(visibleColumn);
+    if (src < 0)
+        return;
+
+    if (m_sortSourceColumn != src) {
+        m_sortSourceColumn = src;
+        m_sortOrder = 0;
+    } else if (m_sortOrder == 0) {
+        m_sortOrder = 1;
+    } else {
+        m_sortSourceColumn = -1; // third click: back to natural scan order
+        m_sortOrder = 0;
+    }
+
+    applySort();
+    MusicTagSettings::setSortColumn(m_sortSourceColumn);
+    MusicTagSettings::setSortOrder(m_sortOrder);
+    MusicTagSettings::self()->save();
+    Q_EMIT sortChanged();
+}
+
+void ColumnController::applySort()
+{
+    if (m_sortSourceColumn < 0)
+        m_sortProxy->sort(-1);
+    else
+        m_sortProxy->sort(m_sortSourceColumn, m_sortOrder == 1 ? Qt::DescendingOrder : Qt::AscendingOrder);
+}
+
+int ColumnController::sortColumn() const
+{
+    if (m_sortSourceColumn < 0)
+        return -1;
+    return m_proxy->proxyColumnForSourceColumn(m_sortSourceColumn); // -1 if that column is hidden
+}
+
+void ColumnController::moveColumn(int fromVisible, int toVisible)
+{
+    QStringList vis = visibleKeys();
+    if (fromVisible <= 0 || fromVisible >= vis.size())
+        return; // 0 is File Name, pinned
+    const int to = std::clamp(toVisible, 1, int(vis.size()) - 1);
+    if (to == fromVisible)
+        return;
+
+    vis.move(fromVisible, to);
+    vis.removeAll(QString()); // drop the File Name sentinel
+
+    // Fold the new visible order back into m_order, leaving hidden keys where they sit.
+    QStringList newOrder;
+    int vi = 0;
+    for (const QString &k : std::as_const(m_order)) {
+        if (settingOn(k) && vi < vis.size())
+            newOrder << vis.at(vi++);
+        else
+            newOrder << k;
+    }
+    m_order = newOrder;
+    MusicTagSettings::setColumnOrder(m_order);
+    MusicTagSettings::self()->save();
+    rebuild();
+}
+
+int ColumnController::sourceColumnAt(int visibleColumn) const
+{
+    return m_proxy->sourceColumnForProxyColumn(visibleColumn);
+}
+
+QString ColumnController::columnWidthsJson() const
+{
+    return MusicTagSettings::columnState();
+}
+
+void ColumnController::setColumnWidthsJson(const QString &json)
+{
+    if (json == MusicTagSettings::columnState())
+        return;
+    MusicTagSettings::setColumnState(json);
+    MusicTagSettings::self()->save();
 }
 
 } // namespace MusicTag

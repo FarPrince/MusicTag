@@ -38,11 +38,19 @@
   </group>
 
   <group name="FileList">
-    <!-- Opaque QHeaderView::saveState() blob (base64) — column widths, order and the
-         hidden set for the toggleable columns, restored before first paint. -->
+    <!-- JSON object mapping a FileTableModel column index (as a string) to its user-set
+         pixel width. Keyed by source column so it survives show/hide and reordering. -->
     <entry name="ColumnState" type="String">
       <default></default>
     </entry>
+    <!-- Display order of the toggleable columns, as a list of their "Show…" keys. The
+         File Name column is always first and is not listed. Unknown/missing keys are
+         reconciled against the built-in set on load. -->
+    <entry name="ColumnOrder" type="StringList">
+      <default></default>
+    </entry>
+    <!-- Persisted sort. SortColumn is a FileTableModel column index (-1 = unsorted /
+         natural scan order); SortOrder is 0 = ascending, 1 = descending. -->
     <entry name="SortColumn" type="Int">
       <default>-1</default>
     </entry>

@@ -3,36 +3,60 @@
 #include "FileTableModel.h"
 
 #include <QObject>
+#include <QStringList>
 #include <QVariantList>
 
 class KRearrangeColumnsProxyModel;
+class QSortFilterProxyModel;
 
 namespace MusicTag {
 
-/// Owns the column subset/order shown by the file list. Wraps FileTableModel in a
-/// KRearrangeColumnsProxyModel whose source columns are driven by the per-column
-/// "Show…" KConfigXT booleans (FileName is always first). The header context menu toggles
-/// them; changes persist immediately. Mirrors the old app's column chooser.
+/// Owns the file list's proxy chain and everything about its columns:
 ///
-/// Column widths and drag-reorder are view-only for now and not persisted — Qt Quick's
-/// TableView/HorizontalHeaderView have no state serialisation equivalent to QHeaderView's.
+///   FileTableModel → QSortFilterProxyModel (row sort) → KRearrangeColumnsProxyModel
+///   (visible subset + display order) → the model QML binds to.
+///
+/// Show/hide is driven by the per-column "Show…" KConfigXT booleans; display order by the
+/// `ColumnOrder` key (a list of those same keys, File Name always first); sort by
+/// `SortColumn`/`SortOrder`. All three persist immediately. The header handles the UI:
+/// left-click a heading to cycle its sort (ascending → descending → unsorted), right-click
+/// for the show/hide menu and Move Left / Move Right, drag a heading to reorder.
 class ColumnController : public QObject
 {
     Q_OBJECT
 
     Q_PROPERTY(QAbstractItemModel *model READ model CONSTANT)
     Q_PROPERTY(QVariantList columns READ columns NOTIFY columnsChanged)
+    /// Visible column index currently sorted on, or -1 when unsorted or the sorted column
+    /// is hidden. For the header's sort indicator.
+    Q_PROPERTY(int sortColumn READ sortColumn NOTIFY sortChanged)
+    Q_PROPERTY(int sortOrder READ sortOrder NOTIFY sortChanged) ///< 0 ascending, 1 descending
 
 public:
     explicit ColumnController(FileTableModel *source, QObject *parent = nullptr);
 
     QAbstractItemModel *model() const;
-    QVariantList columns() const; ///< [{ key, label, visible, alwaysOn }]
+    QVariantList columns() const; ///< [{ key, label, visible, alwaysOn }], canonical order
+
+    int sortColumn() const;
+    int sortOrder() const { return m_sortOrder; }
 
     Q_INVOKABLE void setVisible(const QString &settingKey, bool on);
+    /// Cycle the sort on the given visible column: unsorted → ascending → descending →
+    /// unsorted. Persists.
+    Q_INVOKABLE void toggleSort(int visibleColumn);
+    /// Move the column at visible index `fromVisible` to visible index `toVisible`
+    /// (both 0-based, index 0 = File Name and is pinned). Persists.
+    Q_INVOKABLE void moveColumn(int fromVisible, int toVisible);
+    /// FileTableModel column index behind a visible column, for width bookkeeping.
+    Q_INVOKABLE int sourceColumnAt(int visibleColumn) const;
+
+    Q_INVOKABLE QString columnWidthsJson() const;
+    Q_INVOKABLE void setColumnWidthsJson(const QString &json);
 
 Q_SIGNALS:
     void columnsChanged();
+    void sortChanged();
 
 private:
     struct Def {
@@ -42,9 +66,18 @@ private:
         bool alwaysOn;
     };
     static const QList<Def> &defs();
-    void rebuild();
+    static FileTableModel::Column columnForKey(const QString &key);
 
+    void loadOrder();
+    void rebuild();
+    void applySort();
+    QStringList visibleKeys() const; ///< index 0 == QString() (File Name), then visible keys in order
+
+    QSortFilterProxyModel *m_sortProxy;
     KRearrangeColumnsProxyModel *m_proxy;
+    QStringList m_order;         ///< every toggleable key, in display order
+    int m_sortSourceColumn = -1; ///< FileTableModel column, -1 = unsorted
+    int m_sortOrder = 0;
 };
 
 } // namespace MusicTag

@@ -47,6 +47,7 @@ public:
         FieldDirtyRole,    ///< bool: this specific cell differs from its baseline
         HasArtRole,        ///< bool: row currently has (or would have) embedded art
         EditableRole,      ///< bool: this cell can be edited inline (filename or a tag field)
+        SortRole,          ///< raw typed value for the cell, so numeric columns sort as numbers
     };
 
     enum class ArtAction { Unchanged, Removed, Replaced };
@@ -103,6 +104,7 @@ Q_SIGNALS:
 
 private:
     QVariant displayForColumn(const Row &r, Column c) const;
+    static QVariant sortKeyForColumn(const Row &r, Column c);
     static QVariant tagValue(const TagSet &t, Column c);
     bool fieldDirty(const Row &r, Column c) const;
 

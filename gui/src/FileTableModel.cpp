@@ -137,6 +137,28 @@ QVariant FileTableModel::displayForColumn(const Row &r, Column c) const
     return {};
 }
 
+QVariant FileTableModel::sortKeyForColumn(const Row &r, Column c)
+{
+    switch (c) {
+    case FileNameCol: return r.fileName;
+    case DurationCol: return r.audio.durationMs;
+    case CodecCol: return r.audio.codec;
+    case BitrateCol: return r.audio.bitrateKbps;
+    case SampleRateCol: return r.audio.sampleRateHz;
+    case ChannelsCol: return r.audio.channels;
+    case FileSizeCol: return r.audio.fileSizeBytes;
+    case TagFormatsCol: return r.audio.tagFormatsPresent;
+    case ModifiedCol: return r.audio.fileModifiedUtc; // ISO-8601 -> lexical order is chronological
+    default:
+        break;
+    }
+    // Tag columns: tagValue returns an int for Track/Year/Disc and a string otherwise,
+    // so QSortFilterProxyModel compares them numerically / locale-aware respectively.
+    if (isTagColumn(c))
+        return tagValue(r.pending, c);
+    return {};
+}
+
 bool FileTableModel::fieldDirty(const Row &r, Column c) const
 {
     if (!isTagColumn(c))
@@ -163,6 +185,8 @@ QVariant FileTableModel::data(const QModelIndex &index, int role) const
         return fieldDirty(r, c);
     case EditableRole:
         return c == FileNameCol || isTagColumn(c);
+    case SortRole:
+        return sortKeyForColumn(r, c);
     case HasArtRole:
         return r.artAction == ArtAction::Replaced
             || (r.artAction == ArtAction::Unchanged /* unknown until readFile; UI refines */);
