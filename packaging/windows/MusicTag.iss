@@ -1,14 +1,15 @@
-; MusicTag installer (Inno Setup 6) — Windows only; see installer/fedora/musictag.spec for the
-; Linux/Fedora RPM equivalent. Builds a self-contained, no-admin-required installer: Start Menu
-; shortcut (always), an optional Desktop shortcut (Tasks checkbox), and registers/unregisters
-; the Explorer "Open with MusicTag" context-menu entries via the app's own
-; --register-file-manager/--unregister-file-manager CLI flags (see Program.cs) rather than
-; duplicating that HKCU registry-write logic here.
+; MusicTag installer (Inno Setup 6) — DORMANT.
 ;
-; Build: publish first, then compile this script:
-;   dotnet publish ..\src\MusicTag.App -c Release -r win-x64 --self-contained true ^
-;       -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-;   iscc MusicTag.iss
+; This is the skeleton for a *future, separate* Windows front-end. The current MusicTag is a
+; native KDE/Qt6 app (Linux only) built from packaging/fedora/. There is no Windows GUI to
+; package right now: the Avalonia app this script used to install has been removed. It is kept
+; here so a Windows front-end effort can reuse the cross-platform pieces — MusicTag.Core
+; (core/) and the musictag-core JSON-RPC helper (core-host/, publishable for win-x64) — over
+; the same protocol documented in core-host/PROTOCOL.md.
+;
+; When revived, that front-end supplies its own executable, its own Explorer context-menu
+; registration, and its own [Files]/publish step; the [Setup] identity below (AppId) must be
+; kept so updates chain correctly.
 
 #define MyAppName "MusicTag"
 #define MyAppVersion "1.15"

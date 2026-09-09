@@ -4,8 +4,8 @@ namespace MusicTag.Core.Models;
 
 /// <summary>
 /// Derives from <see cref="ObservableObject"/> (from CommunityToolkit.Mvvm, which has no
-/// WPF dependency) rather than a plain POCO so the grid/edit-panel view-models can react
-/// to dirty-state changes without Core taking on a WPF reference.
+/// UI-framework dependency) rather than a plain POCO so a front-end's grid/edit-panel layer
+/// can react to dirty-state changes without Core taking on a UI-framework reference.
 /// </summary>
 public sealed class AudioFile : ObservableObject
 {

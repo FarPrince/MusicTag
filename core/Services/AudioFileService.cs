@@ -42,13 +42,12 @@ public sealed class AudioFileService : IAudioFileService
         var fieldsSnapshot = file.PendingFields;
         var albumArtSnapshot = file.PendingAlbumArt;
 
-        // Captured here (the calling thread — the UI thread in the real app) so the
-        // dirty-flag commit can be marshaled back onto it after the disk write finishes on
-        // the background thread below. AudioFile derives from ObservableObject and its
-        // PropertyChanged is consumed by live WPF bindings (e.g. MainWindow.xaml's
-        // DataGridRow DataTrigger on IsDirty), which are thread-affine — raising it from a
-        // ThreadPool thread throws. SynchronizationContext is a plain BCL type (not WPF),
-        // keeping Core WPF-free; it's null in a headless test host, handled below.
+        // Captured here (the calling thread) so the dirty-flag commit can be marshaled back
+        // onto it after the disk write finishes on the background thread below. AudioFile
+        // derives from ObservableObject and its PropertyChanged may be consumed by a
+        // thread-affine UI binding — raising it from a ThreadPool thread would throw there.
+        // SynchronizationContext is a plain BCL type (not a UI-toolkit type), keeping Core
+        // UI-framework-free; it's null in the headless helper and in tests, handled below.
         var callingContext = SynchronizationContext.Current;
 
         return Task.Run(() =>

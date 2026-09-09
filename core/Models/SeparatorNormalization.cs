@@ -1,12 +1,11 @@
 namespace MusicTag.Core.Models;
 
 /// <summary>
-/// Backs the toolbar's "Normalize Separators" button — per user request, replaces ";"-separated
-/// multi-value tag text (e.g. "Rock;Pop") with ", "-separated text ("Rock, Pop") in whichever of
-/// the 7 string <see cref="TagFieldSet"/> fields the user has enabled via
-/// <see cref="Settings.AppSettings.SeparatorNormalizationFields"/>. A pure, WPF-free transform
-/// (like the rest of MusicTag.Core) so it's directly unit-testable and reusable if a future CLI
-/// tool wants the same behavior.
+/// Backs the "Normalize Separators" action — replaces ";"-separated multi-value tag text
+/// (e.g. "Rock;Pop") with ", "-separated text ("Rock, Pop") in whichever of the 7 string
+/// <see cref="TagFieldSet"/> fields the front-end passes in (the KConfigXT
+/// "NormalizeSeparatorFields" setting). A pure, UI-framework-free transform (like the rest of
+/// MusicTag.Core) so it's directly unit-testable and reusable from any front-end.
 /// </summary>
 public static class SeparatorNormalization
 {

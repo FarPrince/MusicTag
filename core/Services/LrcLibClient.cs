@@ -20,7 +20,7 @@ public sealed class LrcLibClient : ILrcLibClient, IDisposable
         // LRCLib asks API consumers to identify themselves via User-Agent rather than showing
         // up as an anonymous client.
         _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd(
-            "MusicTag/1.4 (+https://github.com/FarPrince/MP3Tag)");
+            "MusicTag/2.0 (+https://github.com/FarPrince/MusicTag)");
     }
 
     public async Task<LrcLibTrack?> GetAsync(
