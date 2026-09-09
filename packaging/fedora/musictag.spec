@@ -85,7 +85,7 @@ dotnet publish core-host/MusicTag.CoreHost.csproj \
     -p:UseAppHost=true \
     -o %{_builddir}/%{name}-%{version}/core-host-publish
 
-# 2) Native GUI. %cmake_kf6 already sets -B; -S points it at the gui/ subtree.
+# 2) Native GUI. The kf6 cmake macro already passes its own build dir; -S aims it at gui/.
 %cmake_kf6 -S gui
 %cmake_build
 
