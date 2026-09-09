@@ -89,33 +89,26 @@ dotnet publish core-host/MusicTag.CoreHost.csproj \
     -p:UseAppHost=true \
     -o %{_builddir}/%{name}-%{version}/core-host-publish
 
-# 2) Native GUI.
-%cmake_kf6 -S gui -B %{_vpath_builddir}
+# 2) Native GUI. %cmake_kf6 already sets -B; -S points it at the gui/ subtree.
+%cmake_kf6 -S gui
 %cmake_build
 
 %install
-# GUI: installs musictag -> %{_bindir}, QML baked into the binary as a Qt resource,
-# plus icons/desktop/metainfo/servicemenu via CMake install rules in gui/.
+# GUI: musictag -> %{_bindir} (QML baked into the binary), plus the .desktop, AppStream
+# metainfo, Dolphin service menu and scalable icon (all installed by gui/CMakeLists.txt).
 %cmake_install
 
 # Headless helper alongside its DLLs.
 install -d %{buildroot}%{_libdir}/%{name}/core-host
 cp -a %{_builddir}/%{name}-%{version}/core-host-publish/. %{buildroot}%{_libdir}/%{name}/core-host/
 
-# Desktop entry, AppStream metainfo, icon, Dolphin service menu.
-install -Dm644 packaging/fedora/%{appid}.desktop \
-    %{buildroot}%{_datadir}/applications/%{appid}.desktop
-install -Dm644 packaging/fedora/%{appid}.metainfo.xml \
-    %{buildroot}%{_datadir}/metainfo/%{appid}.metainfo.xml
-install -Dm644 packaging/fedora/%{appid}.servicemenu.desktop \
-    %{buildroot}%{_datadir}/kio/servicemenus/%{appid}.desktop
-install -Dm644 gui/icons/%{appid}.svg \
-    %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/%{appid}.svg
-
 %check
 appstream-util validate-relax --nonet \
-    %{buildroot}%{_datadir}/metainfo/%{appid}.metainfo.xml
+    %{buildroot}%{_metainfodir}/%{appid}.metainfo.xml
 desktop-file-validate %{buildroot}%{_datadir}/applications/%{appid}.desktop
+# The Dolphin service menu is intentionally Type=Service (a KDE extension); like every
+# service menu KDE itself ships, it does not pass the strict desktop-file spec validator,
+# so it is not checked here.
 
 %files
 %license LICENSE

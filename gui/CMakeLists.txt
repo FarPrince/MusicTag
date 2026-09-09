@@ -48,6 +48,7 @@ target_compile_features(musictag PRIVATE cxx_std_20)
 qt_add_qml_module(musictag
     URI org.kde.musictag
     VERSION 1.0
+    NO_PLUGIN
     QML_FILES
         qml/Main.qml
         qml/FileGrid.qml
