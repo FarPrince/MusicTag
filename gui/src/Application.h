@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AlbumArtController.h"
+#include "ColumnController.h"
 #include "CoreHostClient.h"
 #include "EditPanelController.h"
 #include "FileTableModel.h"
@@ -21,6 +22,7 @@ class Application : public QObject
     Q_OBJECT
 
     Q_PROPERTY(MusicTag::FileTableModel *fileModel READ fileModel CONSTANT)
+    Q_PROPERTY(MusicTag::ColumnController *columns READ columns CONSTANT)
     Q_PROPERTY(MusicTag::EditPanelController *editPanel READ editPanel CONSTANT)
     Q_PROPERTY(MusicTag::AlbumArtController *albumArt READ albumArt CONSTANT)
     Q_PROPERTY(MusicTag::LyricsController *lyrics READ lyrics CONSTANT)
@@ -45,6 +47,7 @@ public:
     void applyFileManagerIntegration();
 
     FileTableModel *fileModel() const { return m_model; }
+    ColumnController *columns() const { return m_columns; }
     EditPanelController *editPanel() const { return m_editPanel; }
     AlbumArtController *albumArt() const { return m_albumArt; }
     LyricsController *lyrics() const { return m_lyrics; }
@@ -99,6 +102,7 @@ private:
 
     CoreHostClient *m_client;
     FileTableModel *m_model;
+    ColumnController *m_columns;
     QUndoStack *m_undo;
     EditPanelController *m_editPanel;
     AlbumArtController *m_albumArt;

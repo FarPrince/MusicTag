@@ -46,6 +46,7 @@ public:
         RowDirtyRole,      ///< bool: any field on this row differs from its baseline
         FieldDirtyRole,    ///< bool: this specific cell differs from its baseline
         HasArtRole,        ///< bool: row currently has (or would have) embedded art
+        EditableRole,      ///< bool: this cell can be edited inline (filename or a tag field)
     };
 
     enum class ArtAction { Unchanged, Removed, Replaced };

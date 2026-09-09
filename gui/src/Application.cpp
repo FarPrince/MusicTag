@@ -85,6 +85,7 @@ Application::Application(QObject *parent)
     : QObject(parent)
     , m_client(new CoreHostClient(this))
     , m_model(new FileTableModel(this))
+    , m_columns(new ColumnController(m_model, this))
     , m_undo(new QUndoStack(this))
 {
     s_instance = this;

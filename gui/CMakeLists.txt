@@ -24,6 +24,7 @@ find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS
     Config
     Crash
     Kirigami
+    ItemModels
 )
 
 qt_standard_project_setup(REQUIRES 6.6)
@@ -33,6 +34,7 @@ add_executable(musictag
     src/TagSet.cpp
     src/CoreHostClient.cpp
     src/FileTableModel.cpp
+    src/ColumnController.cpp
     src/UndoCommands.cpp
     src/EditPanelController.cpp
     src/AlbumArtController.cpp
@@ -71,6 +73,7 @@ target_link_libraries(musictag PRIVATE
     KF6::ConfigGui
     KF6::Crash
     KF6::Kirigami
+    KF6::ItemModels
 )
 
 target_compile_definitions(musictag PRIVATE

@@ -161,6 +161,8 @@ QVariant FileTableModel::data(const QModelIndex &index, int role) const
         return r.dirty();
     case FieldDirtyRole:
         return fieldDirty(r, c);
+    case EditableRole:
+        return c == FileNameCol || isTagColumn(c);
     case HasArtRole:
         return r.artAction == ArtAction::Replaced
             || (r.artAction == ArtAction::Unchanged /* unknown until readFile; UI refines */);
@@ -216,6 +218,7 @@ QHash<int, QByteArray> FileTableModel::roleNames() const
     r[RowDirtyRole] = "rowDirty";
     r[FieldDirtyRole] = "fieldDirty";
     r[HasArtRole] = "hasArt";
+    r[EditableRole] = "editable";
     return r;
 }
 

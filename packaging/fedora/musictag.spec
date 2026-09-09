@@ -40,6 +40,7 @@ BuildRequires:  kf6-ki18n-devel
 BuildRequires:  kf6-kconfig-devel
 BuildRequires:  kf6-kcrash-devel
 BuildRequires:  kf6-kirigami-devel
+BuildRequires:  kf6-kitemmodels-devel
 # --- Helper build deps ---
 BuildRequires:  dotnet-sdk-%{dotnet_version}
 # --- Validation ---

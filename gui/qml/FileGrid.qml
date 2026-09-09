@@ -1,29 +1,40 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
-import Qt.labs.qmlmodels
 import org.kde.kirigami as Kirigami
 import org.kde.musictag
 
 Item {
     id: gridRoot
 
-    // Columns from FileTableModel.Column that are editable tag fields or the filename.
-    function isEditableColumn(col) {
-        return col === 0 // filename
-            || (col >= 1 && col <= 5)   // title, artist, album, track, year
-            || (col >= 7 && col <= 11); // albumArtist, genre, composer, comment, disc
-    }
+    // KRearrangeColumnsProxyModel over FileTableModel: rows map 1:1 to source, columns are
+    // the visible subset chosen in the header menu.
+    readonly property var gridModel: App.columns.model
 
     ItemSelectionModel {
         id: selection
-        model: App.fileModel
+        model: gridRoot.gridModel
         onSelectionChanged: {
             let rows = {};
             const idx = selection.selectedIndexes;
             for (let i = 0; i < idx.length; ++i)
                 rows[idx[i].row] = true;
             App.setSelection(Object.keys(rows).map(r => parseInt(r)));
+        }
+    }
+
+    QQC2.Menu {
+        id: columnMenu
+        Repeater {
+            model: App.columns.columns
+            delegate: QQC2.MenuItem {
+                required property var modelData
+                text: modelData.label
+                checkable: true
+                checked: modelData.visible
+                enabled: !modelData.alwaysOn
+                onToggled: App.columns.setVisible(modelData.key, checked)
+            }
         }
     }
 
@@ -38,6 +49,11 @@ Item {
             clip: true
             resizableColumns: true
             movableColumns: true
+
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: columnMenu.popup()
+            }
         }
 
         QQC2.ScrollView {
@@ -46,7 +62,7 @@ Item {
 
             TableView {
                 id: table
-                model: App.fileModel
+                model: gridRoot.gridModel
                 clip: true
                 interactive: true
                 selectionModel: selection
@@ -66,7 +82,6 @@ Item {
                     required property bool current
                     required property var model
                     required property int row
-                    required property int column
 
                     implicitWidth: Kirigami.Units.gridUnit * 9
                     implicitHeight: Math.round(Kirigami.Units.gridUnit * 1.6)
@@ -88,11 +103,13 @@ Item {
 
                     TableView.editDelegate: QQC2.TextField {
                         anchors.fill: parent
+                        visible: model.editable === true
                         text: model.edit ?? ""
                         horizontalAlignment: Text.AlignLeft
                         Component.onCompleted: { selectAll(); forceActiveFocus() }
                         onAccepted: {
-                            model.edit = text;
+                            if (model.editable === true)
+                                model.edit = text;
                             TableView.commit();
                         }
                         Keys.onEscapePressed: TableView.view.closeEditor()
