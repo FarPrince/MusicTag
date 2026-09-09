@@ -1,0 +1,28 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    musictag-core: the headless JSON-RPC helper that wraps MusicTag.Core (ATL.NET tag I/O,
+    folder scan, LRCLIB lyrics) and exposes it over newline-delimited JSON-RPC 2.0 on
+    stdin/stdout. The KDE/Qt6 front-end spawns this as a persistent child process; a future
+    Windows front-end is expected to reuse it unchanged (publish -r win-x64). The wire
+    contract is documented in PROTOCOL.md and is the source of truth both sides move together.
+
+    No third-party RPC dependency on purpose — the framing and dispatch are ~200 lines of
+    System.Text.Json (see Rpc/JsonRpcEndpoint.cs) so the C++ client only has to mirror
+    "one compact JSON object per line", not an LSP-style header protocol.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>musictag-core</AssemblyName>
+    <RootNamespace>MusicTag.CoreHost</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Framework-dependent by default (see packaging/fedora/musictag.spec:
+         dotnet publish --no-self-contained -> Requires: dotnet-runtime-8.0). -->
+    <SelfContained>false</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\core\MusicTag.Core.csproj" />
+  </ItemGroup>
+
+</Project>
