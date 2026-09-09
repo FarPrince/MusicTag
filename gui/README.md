@@ -52,8 +52,9 @@ The helper path is resolved from `$MUSICTAG_CORE_HOST`, then the compiled-in
 | `src/main.cpp` | `QApplication`, `KAboutData`, `setDesktopFileName("org.kde.musictag")` (the Wayland app_id), register `App`/`Config` QML singletons, load `qml/Main.qml`. |
 | `src/CoreHostClient.{h,cpp}` | JSON-RPC client over `QProcess`: async `call`, blocking `callSync`, `notificationReceived`, auto-respawn. |
 | `src/TagSet.{h,cpp}` | `TagSet` / `AudioInfo` value types + JSON mapping mirroring the wire shapes. |
-| `src/FileTableModel.{h,cpp}` | `QAbstractTableModel` working set: 19 columns, `original` vs `pending` tags, `rowDirty`/`fieldDirty` roles, art-edit state. Edits route out through `onFieldEdit` / `onRenameRequested` hooks. |
-| `src/Application.{h,cpp}` | Orchestrator: open/scan, `QUndoStack`, `commitField`/`commitAlbumArt`, debounced `saveFiles`, disk rename, lazy album-art `readFile`. Exposed to QML as `App`. |
+| `src/FileTableModel.{h,cpp}` | `QAbstractTableModel` working set: 19 columns, `original` vs `pending` tags, `rowDirty`/`fieldDirty`/`editable` roles, art-edit state. Edits route out through `onFieldEdit` / `onRenameRequested` hooks. |
+| `src/ColumnController.{h,cpp}` | `KRearrangeColumnsProxyModel` over `FileTableModel` driven by the `Show*` settings; header context menu toggles them. Exposed as `App.columns`. |
+| `src/Application.{h,cpp}` | Orchestrator: open/scan, `QUndoStack`, `commitField`/`commitAlbumArt`, debounced `saveFiles`, disk rename, lazy album-art `readFile`, the file-manager-integration service menu. Exposed to QML as `App`. |
 | `src/EditPanelController.{h,cpp}` | Selection → per-field value + `<mixed>` flag; `commit(field, value)`. |
 | `src/AlbumArtController.{h,cpp}` | Effective art for the selection, replace/remove/paste/copy/extract, `QClipboard`. |
 | `src/LyricsController.{h,cpp}` | Runs `searchLyrics`, streams `lyrics/progress`, reports the tally. |
@@ -69,9 +70,12 @@ there is no installable QML plugin.
 
 ## Not done yet
 
-- Column show/hide + reorder is not wired to a chooser or persisted (the `kcfg` keys and a
-  `KRearrangeColumnsProxyModel` are the intended path).
-- Window geometry is not saved/restored (`KWindowConfig`).
-- The Settings file-manager-integration toggle does not yet copy/remove the per-user service
-  menu.
-- Discard-on-quit confirmation.
+- **Column widths and drag-reorder are view-only** — Qt Quick's `TableView` /
+  `HorizontalHeaderView` have no state serialisation like `QHeaderView::saveState`, so the
+  `ColumnState` / `SortColumn` / `SortOrder` kcfg keys are unused. Show/hide *is* wired and
+  persisted (`ColumnController` + the `Show*` keys).
+- **Sorting** — the header has no sort-on-click yet (would want a `QSortFilterProxyModel`
+  ahead of the rearrange proxy).
+- Interactive checks on an unlocked Plasma Wayland session: taskbar icon/grouping, the
+  Dolphin service menu round-trip, full click-through parity.
+- One benign framework binding-loop warning (`QQuickAnchors bottomMargin`, `<Unknown File>`).
