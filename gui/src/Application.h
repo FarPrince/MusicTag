@@ -72,6 +72,11 @@ public:
     Q_INVOKABLE bool hasDirty() const { return dirtyCount() > 0; }
     Q_INVOKABLE void setSelection(const QList<int> &rows);
 
+    /// True if Return/Enter was the key that produced the edit commit currently being
+    /// handled (TableView's own filter swallows the key before QML editors can see it).
+    /// Reading it clears it.
+    Q_INVOKABLE bool consumeEnterPressed();
+
     /// Commit one tag field across `rows` as a single undo step (used by the grid and the
     /// edit panel). `value` is a QString or an int; an empty/zero value clears the field.
     void commitField(const QList<int> &rows, FileTableModel::Column column, const QVariant &value);
@@ -89,6 +94,9 @@ Q_SIGNALS:
     void renameFailed(const QString &message);
     void scanFailed(const QString &message);
     void saveFailed(const QString &summary);
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     void loadFolder(const QString &path);
@@ -112,6 +120,7 @@ private:
     QString m_statusMessage;
     bool m_busy = false;
     bool m_autoSaveQueued = false;
+    bool m_enterPressed = false;
     QList<int> m_selection;
 };
 

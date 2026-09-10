@@ -107,6 +107,10 @@ private:
     static QVariant sortKeyForColumn(const Row &r, Column c);
     static QVariant tagValue(const TagSet &t, Column c);
     bool fieldDirty(const Row &r, Column c) const;
+    /// Emit dataChanged one cell at a time across the whole row. A single wide
+    /// `dataChanged(row,0 .. row,ColumnCount-1)` gets mangled into an invalid range by
+    /// KRearrangeColumnsProxyModel when some of those columns are hidden.
+    void emitRowChanged(int row, const QList<int> &roles = {});
 
     QList<Row> m_rows;
 };

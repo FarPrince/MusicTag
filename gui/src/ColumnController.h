@@ -54,6 +54,13 @@ public:
     Q_INVOKABLE QString columnWidthsJson() const;
     Q_INVOKABLE void setColumnWidthsJson(const QString &json);
 
+    /// The grid writes the model on every keystroke. Sorting is applied manually (not
+    /// dynamically) so a row never re-sorts out from under an open editor: the grid brackets
+    /// an edit with beginCellEdit()/endCellEdit(), and any edit made in between is re-sorted
+    /// once, after the editor has closed.
+    Q_INVOKABLE void beginCellEdit();
+    Q_INVOKABLE void endCellEdit();
+
 Q_SIGNALS:
     void columnsChanged();
     void sortChanged();
@@ -78,6 +85,8 @@ private:
     QStringList m_order;         ///< every toggleable key, in display order
     int m_sortSourceColumn = -1; ///< FileTableModel column, -1 = unsorted
     int m_sortOrder = 0;
+    bool m_editing = false;      ///< a cell editor is currently open
+    bool m_sortDirty = false;    ///< an edit landed while m_editing; re-sort once it closes
 };
 
 } // namespace MusicTag

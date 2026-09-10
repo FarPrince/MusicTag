@@ -23,6 +23,17 @@ Item {
         }
     }
 
+    // Commit-and-move-down target for Enter in a cell editor. Lives on the root (its context
+    // outlives the edit delegate) because the delegate's Component.onDestruction fires this
+    // deferred, after its own context — and any `table` / `selection` id in it — is gone.
+    function editBelow(row, column) {
+        if (row < 0 || row >= table.rows)
+            return;
+        const idx = table.index(row, column);
+        selection.setCurrentIndex(idx, ItemSelectionModel.ClearAndSelect | ItemSelectionModel.Rows);
+        table.edit(idx);
+    }
+
     function saveWidths() {
         let map = {};
         for (const k in gridRoot.savedWidths)
@@ -67,12 +78,18 @@ Item {
         QQC2.MenuItem {
             text: i18nc("@action:inmenu", "Move Left")
             enabled: columnMenu.targetColumn > 1
-            onTriggered: App.columns.moveColumn(columnMenu.targetColumn, columnMenu.targetColumn - 1)
+            onTriggered: {
+                gridRoot.saveWidths(); // capture widths against the current order first
+                App.columns.moveColumn(columnMenu.targetColumn, columnMenu.targetColumn - 1);
+            }
         }
         QQC2.MenuItem {
             text: i18nc("@action:inmenu", "Move Right")
             enabled: columnMenu.targetColumn >= 1 && columnMenu.targetColumn < table.columns - 1
-            onTriggered: App.columns.moveColumn(columnMenu.targetColumn, columnMenu.targetColumn + 1)
+            onTriggered: {
+                gridRoot.saveWidths();
+                App.columns.moveColumn(columnMenu.targetColumn, columnMenu.targetColumn + 1);
+            }
         }
         QQC2.MenuSeparator {}
 
@@ -84,7 +101,10 @@ Item {
                 checkable: true
                 checked: modelData.visible
                 enabled: !modelData.alwaysOn
-                onToggled: App.columns.setVisible(modelData.key, checked)
+                onToggled: {
+                    gridRoot.saveWidths();
+                    App.columns.setVisible(modelData.key, checked);
+                }
             }
         }
     }
@@ -99,7 +119,9 @@ Item {
             syncView: table
             clip: true
             resizableColumns: true
-            movableColumns: true
+            // No movableColumns: TableView's section-reorder bookkeeping asserts out of
+            // bounds when the proxy also reorders columns. Reordering goes through the
+            // context menu (Move Left / Move Right) and the ColumnOrder setting instead.
 
             delegate: Rectangle {
                 id: headerCell
@@ -139,24 +161,17 @@ Item {
                 }
 
                 TapHandler {
-                    acceptedButtons: Qt.LeftButton
-                    onTapped: App.columns.toggleSort(headerCell.index)
-                }
-                TapHandler {
-                    acceptedButtons: Qt.RightButton
-                    onTapped: {
-                        columnMenu.targetColumn = headerCell.index;
-                        columnMenu.popup();
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onTapped: (eventPoint, button) => {
+                        if (button === Qt.RightButton) {
+                            columnMenu.targetColumn = headerCell.index;
+                            // Defer: opening a Menu synchronously from inside a pointer
+                            // handler leaves the grab wedged (can't click anything else).
+                            Qt.callLater(() => columnMenu.popup());
+                        } else {
+                            App.columns.toggleSort(headerCell.index);
+                        }
                     }
-                }
-            }
-
-            // Right-click in the empty area past the last heading: menu without a target.
-            TapHandler {
-                acceptedButtons: Qt.RightButton
-                onTapped: {
-                    columnMenu.targetColumn = -1;
-                    columnMenu.popup();
                 }
             }
         }
@@ -175,8 +190,6 @@ Item {
                 selectionMode: TableView.ExtendedSelection
                 editTriggers: TableView.DoubleTapped | TableView.EditKeyPressed
 
-                property bool _reordering: false
-
                 columnWidthProvider: function (column) {
                     const explicit = explicitColumnWidth(column);
                     if (explicit >= 0)
@@ -190,20 +203,11 @@ Item {
 
                 onLayoutChanged: widthSaveTimer.restart()
 
-                onColumnMoved: (logicalIndex, oldVisualIndex, newVisualIndex) => {
-                    if (table._reordering)
-                        return;
-                    table._reordering = true;
-                    gridRoot.saveWidths(); // capture widths before the rebuild drops explicit ones
-                    App.columns.moveColumn(oldVisualIndex, newVisualIndex);
-                    table.clearColumnReordering(); // proxy owns the order now; reset the view's map
-                    Qt.callLater(() => table._reordering = false);
-                }
-
                 Connections {
                     target: App.columns
                     // Order or visibility changed: explicit widths are keyed to the old visual
-                    // indices, so drop them and let the provider re-supply from savedWidths.
+                    // indices, so drop them and let the provider re-supply from savedWidths
+                    // (which the menu handlers refreshed before the change).
                     function onColumnsChanged() {
                         widthSaveTimer.stop();
                         table.clearColumnWidths();
@@ -212,6 +216,7 @@ Item {
                 }
 
                 delegate: Rectangle {
+                    id: cell
                     required property bool selected
                     required property bool current
                     required property var model
@@ -230,28 +235,61 @@ Item {
                         anchors.rightMargin: Kirigami.Units.smallSpacing
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideRight
-                        text: model.display ?? ""
-                        font.italic: model.fieldDirty === true
-                        color: parent.selected ? Kirigami.Theme.highlightedTextColor
-                                               : Kirigami.Theme.textColor
+                        text: cell.model.display ?? ""
+                        font.italic: cell.model.fieldDirty === true
+                        color: cell.selected ? Kirigami.Theme.highlightedTextColor
+                                             : Kirigami.Theme.textColor
                     }
 
                     TableView.editDelegate: QQC2.TextField {
+                        id: editor
+                        // The edit delegate is its own delegate instance: it gets the model
+                        // roles and row/column injected as required properties (the cell
+                        // delegate's `id` is not in scope here).
+                        required property var model
+                        required property int row
+                        required property int column
+
+                        property bool primed: false
+
                         anchors.fill: parent
-                        visible: model.editable === true
-                        text: model.edit ?? ""
+                        text: editor.model.edit ?? ""
                         horizontalAlignment: Text.AlignLeft
-                        Component.onCompleted: { selectAll(); forceActiveFocus() }
-                        onAccepted: {
-                            const c = column;
-                            const nextRow = row + 1;
-                            if (model.editable === true)
-                                model.edit = text;
-                            TableView.commit();
-                            // Enter moves the editor to the cell directly below (same column,
-                            // which has the same editability).
-                            if (nextRow < table.rows)
-                                Qt.callLater(() => table.edit(table.index(nextRow, c)));
+
+                        // Bracket the edit: the model is written on every keystroke, but the
+                        // row sort is held until the editor closes (see ColumnController).
+                        property bool advanceOnClose: false
+
+                        Component.onCompleted: {
+                            App.columns.beginCellEdit();
+                            selectAll();
+                            forceActiveFocus();
+                            editor.primed = true;
+                        }
+                        Component.onDestruction: {
+                            App.columns.endCellEdit();
+                            if (editor.advanceOnClose) {
+                                // Bind the target now; this callback runs after this
+                                // delegate's context (and its `gridRoot` id) is torn down.
+                                const grid = gridRoot;
+                                const c = editor.column;
+                                const nextRow = editor.row + 1;
+                                Qt.callLater(() => grid.editBelow(nextRow, c));
+                            }
+                        }
+
+                        onTextEdited: {
+                            if (editor.primed && editor.model.editable === true)
+                                editor.model.edit = editor.text;
+                        }
+                        // Writes the value and, if this commit was driven by Return/Enter
+                        // (TableView's filter swallows the key before QML sees it, so App
+                        // reports it), arms the "move to the cell below" on close.
+                        TableView.onCommit: {
+                            if (editor.model.editable === true)
+                                editor.model.edit = editor.text;
+                            if (App.consumeEnterPressed())
+                                editor.advanceOnClose = true;
                         }
                         Keys.onEscapePressed: TableView.view.closeEditor()
                     }

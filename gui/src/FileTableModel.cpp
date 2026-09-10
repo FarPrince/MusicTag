@@ -268,6 +268,14 @@ int FileTableModel::rowForPath(const QString &path) const
     return -1;
 }
 
+void FileTableModel::emitRowChanged(int row, const QList<int> &roles)
+{
+    if (row < 0 || row >= m_rows.size())
+        return;
+    for (int c = 0; c < ColumnCount; ++c)
+        Q_EMIT dataChanged(index(row, c), index(row, c), roles);
+}
+
 void FileTableModel::setPendingTag(int row, Column column, const QVariant &value)
 {
     if (row < 0 || row >= m_rows.size() || !isTagColumn(column))
@@ -293,8 +301,7 @@ void FileTableModel::setPendingTag(int row, Column column, const QVariant &value
     default:
         break;
     }
-    Q_EMIT dataChanged(index(row, column), index(row, column));
-    Q_EMIT dataChanged(index(row, 0), index(row, ColumnCount - 1), {RowDirtyRole});
+    emitRowChanged(row);
     Q_EMIT rowDirtyChanged(row);
 }
 
@@ -303,7 +310,7 @@ void FileTableModel::setPendingTagSet(int row, const TagSet &tags)
     if (row < 0 || row >= m_rows.size())
         return;
     m_rows[row].pending = tags;
-    Q_EMIT dataChanged(index(row, 0), index(row, ColumnCount - 1));
+    emitRowChanged(row);
     Q_EMIT rowDirtyChanged(row);
 }
 
@@ -313,7 +320,7 @@ void FileTableModel::setArtEdit(int row, ArtAction action, const QByteArray &byt
         return;
     m_rows[row].artAction = action;
     m_rows[row].artBytes = action == ArtAction::Replaced ? bytes : QByteArray();
-    Q_EMIT dataChanged(index(row, 0), index(row, ColumnCount - 1), {RowDirtyRole, HasArtRole});
+    emitRowChanged(row, {RowDirtyRole, HasArtRole});
     Q_EMIT rowDirtyChanged(row);
 }
 
@@ -333,7 +340,7 @@ void FileTableModel::markSaved(int row)
     m_rows[row].original = m_rows[row].pending;
     m_rows[row].artAction = ArtAction::Unchanged;
     m_rows[row].artBytes.clear();
-    Q_EMIT dataChanged(index(row, 0), index(row, ColumnCount - 1), {RowDirtyRole, FieldDirtyRole});
+    emitRowChanged(row, {RowDirtyRole, FieldDirtyRole});
     Q_EMIT rowDirtyChanged(row);
 }
 

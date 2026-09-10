@@ -6,6 +6,7 @@
 #include <KRearrangeColumnsProxyModel>
 
 #include <QSortFilterProxyModel>
+#include <QTimer>
 
 #include <algorithm>
 
@@ -55,7 +56,10 @@ ColumnController::ColumnController(FileTableModel *source, QObject *parent)
     m_sortProxy->setSortRole(FileTableModel::SortRole);
     m_sortProxy->setSortCaseSensitivity(Qt::CaseInsensitive);
     m_sortProxy->setSortLocaleAware(true);
-    m_sortProxy->setDynamicSortFilter(true); // live re-sort as cells are edited
+    // Sorting is driven manually (see applySort / endCellEdit), not dynamically: a dynamic
+    // re-sort mid-keystroke yanks the edited row out from under the open editor and crashes
+    // TableView's edit machinery.
+    m_sortProxy->setDynamicSortFilter(false);
     m_proxy->setSourceModel(m_sortProxy);
 
     loadOrder();
@@ -63,6 +67,17 @@ ColumnController::ColumnController(FileTableModel *source, QObject *parent)
     m_sortOrder = MusicTagSettings::sortOrder() == 1 ? 1 : 0;
     rebuild();
     applySort();
+
+    // Re-sort on model edits: immediately for external changes (undo, normalise, save
+    // fold-in), but deferred until the editor closes while a cell is being edited.
+    connect(source, &QAbstractItemModel::dataChanged, this, [this] {
+        if (m_sortSourceColumn < 0)
+            return;
+        if (m_editing)
+            m_sortDirty = true;
+        else
+            applySort();
+    });
 }
 
 QAbstractItemModel *ColumnController::model() const
@@ -223,6 +238,26 @@ void ColumnController::setColumnWidthsJson(const QString &json)
         return;
     MusicTagSettings::setColumnState(json);
     MusicTagSettings::self()->save();
+}
+
+void ColumnController::beginCellEdit()
+{
+    m_editing = true;
+}
+
+void ColumnController::endCellEdit()
+{
+    if (!m_editing)
+        return;
+    m_editing = false;
+    // The editor may still be tearing down (Tab / Enter to the next cell). Re-sort on the
+    // next event-loop tick, and only if another editor has not opened in the meantime.
+    QTimer::singleShot(0, this, [this] {
+        if (!m_editing && m_sortDirty && m_sortSourceColumn >= 0) {
+            m_sortDirty = false;
+            applySort();
+        }
+    });
 }
 
 } // namespace MusicTag

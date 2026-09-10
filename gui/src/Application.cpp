@@ -11,11 +11,14 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QJsonArray>
+#include <QKeyEvent>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QSet>
 #include <QStandardPaths>
+#include <QTimer>
 
 namespace MusicTag {
 
@@ -126,6 +129,30 @@ Application::Application(QObject *parent)
 
     connect(MusicTagSettings::self(), &MusicTagSettings::FileManagerIntegrationChanged,
             this, &Application::applyFileManagerIntegration);
+
+    if (qApp)
+        qApp->installEventFilter(this);
+}
+
+bool Application::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::KeyPress) {
+        const int key = static_cast<QKeyEvent *>(event)->key();
+        if (key == Qt::Key_Return || key == Qt::Key_Enter) {
+            m_enterPressed = true;
+            // The commit that TableView triggers off this key runs synchronously before the
+            // event loop turns again, so clearing on the next tick is safe.
+            QTimer::singleShot(0, this, [this] { m_enterPressed = false; });
+        }
+    }
+    return QObject::eventFilter(watched, event);
+}
+
+bool Application::consumeEnterPressed()
+{
+    const bool v = m_enterPressed;
+    m_enterPressed = false;
+    return v;
 }
 
 Application::~Application()

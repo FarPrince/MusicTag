@@ -70,13 +70,12 @@ there is no installable QML plugin.
 
 ## Not done yet
 
-- Interactive checks on an unlocked Plasma Wayland session: taskbar icon/grouping, the
-  Dolphin service menu round-trip, full click-through parity. **Column drag-to-reorder**
-  in particular is only verified by code path — the heading's left-click `TapHandler` and
-  the `HorizontalHeaderView` drag gesture have to coexist, which can't be exercised
-  headless. The right-click **Move Left / Move Right** menu items are the tested path and a
-  reliable fallback; both funnel through `ColumnController::moveColumn` and the same
-  `ColumnOrder` key.
+- **No column drag-to-reorder.** `HorizontalHeaderView.movableColumns` + a proxy that also
+  reorders columns makes `QQuickTableViewPrivate::SectionData` index out of bounds and
+  abort. Reordering is menu-only: right-click a heading → **Move Left / Move Right**
+  (→ `ColumnController::moveColumn` → the `ColumnOrder` key).
+- Interactive checks on an unlocked Plasma Wayland session: taskbar icon/grouping and the
+  Dolphin service menu round-trip.
 - One benign framework binding-loop warning (`QQuickAnchors bottomMargin`, `<Unknown File>`).
 
 Sort (click a heading to cycle ascending → descending → unsorted; numeric columns sort
