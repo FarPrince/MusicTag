@@ -13,7 +13,7 @@
 # Network access is required during %build (NuGet restore for the helper).
 
 Name:           musictag
-Version:        2.0.0
+Version:        2.0.1
 Release:        1%{?dist}
 Summary:        Audio file tag editor for KDE (Mp3tag-style)
 
@@ -130,6 +130,21 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &> /dev/null || :
 kbuildsycoca6 --noincremental &> /dev/null || :
 
 %changelog
+* Sat Sep 12 2026 FarPrince <noreply@example.com> - 2.0.1-1
+- Fix a row-index mix-up between the sort/column proxies and the source model that could
+  apply edits to the wrong file when a column sort was active.
+- Fix a use-after-return in the JSON-RPC client's synchronous rename call that could crash
+  on a slow or timed-out response.
+- Fix a QML tag field whose data binding was silently severed by the user's own keystrokes,
+  which could leave the field showing stale data.
+- Guard manual column-header sorting against an open cell editor.
+- Restore per-item error isolation when saving multiple files in one batch.
+- Fix numeric tag fields (year, track, disc) treating an entered 0 as empty.
+- Surface failed undo/redo rename operations to the user instead of dropping them silently.
+- Check and report failure to launch the tag-writing helper process.
+- Fix the "reopen last folder on startup" setting, which was never applied.
+- Coalesce rapid successive edits into a single re-sort instead of one per edit.
+
 * Wed Sep 09 2026 FarPrince <noreply@example.com> - 2.0.0-1
 - Rewrite the UI as a native Qt 6 / KDE Frameworks 6 / Kirigami application that runs
   natively on Wayland; drop the Avalonia front-end.

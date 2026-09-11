@@ -24,7 +24,7 @@ int main(int argc, char *argv[])
 
     KAboutData aboutData(u"musictag"_s,
                          i18n("MusicTag"),
-                         u"2.0.0"_s,
+                         u"2.0.1"_s,
                          i18n("Audio file tag editor"),
                          KAboutLicense::MIT,
                          i18n("© 2026 FarPrince"));

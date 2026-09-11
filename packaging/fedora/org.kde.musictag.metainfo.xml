@@ -62,6 +62,16 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="2.0.1" date="2026-09-12">
+      <description>
+        <p>
+          Bug-fix release: corrects a row-mixup that could apply edits to the wrong file
+          while sorted, a crash risk in the tag-helper client, a tag field that could show
+          stale text after editing, and several other issues found in a full code review of
+          the 2.0 rewrite.
+        </p>
+      </description>
+    </release>
     <release version="2.0.0" date="2026-09-09">
       <description>
         <p>
