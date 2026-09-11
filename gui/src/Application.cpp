@@ -167,10 +167,17 @@ void Application::startHelper()
     if (host.isEmpty()) {
         setStatus(i18n("Could not find the musictag-core helper."));
         qWarning("musictag: could not locate the musictag-core helper");
+        Q_EMIT helperReadyChanged(false);
         return;
     }
     qInfo("musictag: starting helper %s", qUtf8Printable(host));
     m_client->start(host);
+    const bool ready = m_client->isRunning();
+    if (!ready) {
+        setStatus(i18n("The musictag-core helper failed to start."));
+        qWarning("musictag: musictag-core failed to start");
+    }
+    Q_EMIT helperReadyChanged(ready);
 
     applyFileManagerIntegration(); // reconcile the on-disk state with the setting at startup
 }
@@ -280,9 +287,9 @@ void Application::commitField(const QList<int> &rows, FileTableModel::Column col
         else if (field == QLatin1String("Comment")) after.comment = s;
         else if (field == QLatin1String("Composer")) after.composer = s;
         else if (field == QLatin1String("Genre")) after.genre = s;
-        else if (field == QLatin1String("Year")) after.year = (n && *n != 0) ? n : std::nullopt;
-        else if (field == QLatin1String("TrackNumber")) after.trackNumber = (n && *n != 0) ? n : std::nullopt;
-        else if (field == QLatin1String("DiscNumber")) after.discNumber = (n && *n != 0) ? n : std::nullopt;
+        else if (field == QLatin1String("Year")) after.year = n;
+        else if (field == QLatin1String("TrackNumber")) after.trackNumber = n;
+        else if (field == QLatin1String("DiscNumber")) after.discNumber = n;
 
         if (after != before)
             edits.append({row, before, after});
@@ -352,10 +359,17 @@ void Application::normalizeSeparators()
 
 void Application::setSelection(const QList<int> &rows)
 {
-    m_selection = rows;
-    m_editPanel->setSelection(rows);
-    m_albumArt->setSelection(rows);
-    Q_EMIT selectionChanged(rows);
+    // `rows` are indices into m_columns->model() (what QML's ItemSelectionModel operates on),
+    // i.e. sorted-proxy rows; map to source rows before touching m_model directly.
+    QList<int> sourceRows;
+    sourceRows.reserve(rows.size());
+    for (int row : rows)
+        sourceRows.append(m_columns->sourceRowForProxyRow(row));
+
+    m_selection = sourceRows;
+    m_editPanel->setSelection(sourceRows);
+    m_albumArt->setSelection(sourceRows);
+    Q_EMIT selectionChanged(sourceRows);
 }
 
 void Application::requestRename(int row, const QString &newName)
@@ -382,8 +396,12 @@ void Application::requestRename(int row, const QString &newName)
         const QString p = m_model->row(r).path;
         const auto rr = m_client->callSync(QStringLiteral("renameFile"),
                                            {{QStringLiteral("path"), p}, {QStringLiteral("newName"), toName}});
-        if (rr.error.isError() || !rr.result.toObject().value(QStringLiteral("ok")).toBool())
+        if (rr.error.isError() || !rr.result.toObject().value(QStringLiteral("ok")).toBool()) {
+            const QString msg = rr.error.isError() ? rr.error.message
+                                                    : rr.result.toObject().value(QStringLiteral("error")).toString();
+            Q_EMIT renameFailed(msg); // this undo/redo step failed; the command drops itself
             return {};
+        }
         return rr.result.toObject().value(QStringLiteral("newPath")).toString();
     };
     m_undo->push(new RenameCommand(m_model, fn, row, before, newName));

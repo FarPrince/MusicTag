@@ -25,12 +25,21 @@ ColumnLayout {
             color: Kirigami.Theme.disabledTextColor
         }
         QQC2.TextField {
+            id: textField
             Layout.fillWidth: true
             text: field.value
             placeholderText: field.mixed ? i18nc("mixed values in a multi-file selection", "<keep>") : ""
             onEditingFinished: {
                 if (activeFocus || text !== field.value)
                     panel.ep.commit(field.fieldName, text)
+            }
+            Connections {
+                target: field
+                // `text: field.value` is a one-way binding that the user's own keystrokes
+                // permanently sever (any external write to a bound property removes the
+                // binding); resync explicitly so switching the selection after an edit
+                // doesn't leave this field showing the previous file's text.
+                function onValueChanged() { textField.text = field.value }
             }
         }
     }

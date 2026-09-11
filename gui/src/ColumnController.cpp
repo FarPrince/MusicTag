@@ -73,10 +73,20 @@ ColumnController::ColumnController(FileTableModel *source, QObject *parent)
     connect(source, &QAbstractItemModel::dataChanged, this, [this] {
         if (m_sortSourceColumn < 0)
             return;
-        if (m_editing)
+        if (m_editing) {
             m_sortDirty = true;
-        else
+            return;
+        }
+        if (m_sortDirty) // a re-sort for this batch of synchronous edits is already scheduled
+            return;
+        // A single logical edit can emit many dataChanged signals synchronously (a multi-row
+        // undo/redo, normalizeSeparators() across the whole folder): coalesce them into one
+        // re-sort after the current call stack unwinds instead of one per signal.
+        m_sortDirty = true;
+        QTimer::singleShot(0, this, [this] {
+            m_sortDirty = false;
             applySort();
+        });
     });
 }
 
@@ -173,7 +183,11 @@ void ColumnController::toggleSort(int visibleColumn)
         m_sortOrder = 0;
     }
 
-    applySort();
+    // Same rule as the dataChanged handler below: never re-sort out from under an open editor.
+    if (m_editing)
+        m_sortDirty = true;
+    else
+        applySort();
     MusicTagSettings::setSortColumn(m_sortSourceColumn);
     MusicTagSettings::setSortOrder(m_sortOrder);
     MusicTagSettings::self()->save();
@@ -225,6 +239,13 @@ void ColumnController::moveColumn(int fromVisible, int toVisible)
 int ColumnController::sourceColumnAt(int visibleColumn) const
 {
     return m_proxy->sourceColumnForProxyColumn(visibleColumn);
+}
+
+int ColumnController::sourceRowForProxyRow(int proxyRow) const
+{
+    const QModelIndex proxyIdx = m_proxy->index(proxyRow, 0);
+    const QModelIndex sourceIdx = m_sortProxy->mapToSource(m_proxy->mapToSource(proxyIdx));
+    return sourceIdx.row();
 }
 
 QString ColumnController::columnWidthsJson() const

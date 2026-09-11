@@ -39,9 +39,10 @@ public:
     bool isRunning() const;
 
     /// Sends a request. `cb` is invoked on the Qt event loop when the response arrives, or
-    /// with an error if the call cannot be delivered (helper gone).
-    void call(const QString &method, const QJsonObject &params, Callback cb);
-    void call(const QString &method, Callback cb) { call(method, QJsonObject(), std::move(cb)); }
+    /// with an error if the call cannot be delivered (helper gone). Returns the request id
+    /// (for callSync's timeout bookkeeping), or -1 if `cb` was already invoked synchronously.
+    int call(const QString &method, const QJsonObject &params, Callback cb);
+    int call(const QString &method, Callback cb) { return call(method, QJsonObject(), std::move(cb)); }
 
     /// Blocking variant for discrete user actions (e.g. rename on Enter) that need a result
     /// before continuing. Spins a nested event loop with a timeout.

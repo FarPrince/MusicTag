@@ -50,6 +50,9 @@ public:
     Q_INVOKABLE void moveColumn(int fromVisible, int toVisible);
     /// FileTableModel column index behind a visible column, for width bookkeeping.
     Q_INVOKABLE int sourceColumnAt(int visibleColumn) const;
+    /// FileTableModel row behind a row index into model() (what QML's selection operates on),
+    /// i.e. maps through the sort proxy back to the unsorted source row.
+    int sourceRowForProxyRow(int proxyRow) const;
 
     Q_INVOKABLE QString columnWidthsJson() const;
     Q_INVOKABLE void setColumnWidthsJson(const QString &json);

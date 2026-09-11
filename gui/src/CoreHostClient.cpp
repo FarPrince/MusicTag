@@ -52,13 +52,13 @@ bool CoreHostClient::isRunning() const
     return m_process.state() == QProcess::Running;
 }
 
-void CoreHostClient::call(const QString &method, const QJsonObject &params, Callback cb)
+int CoreHostClient::call(const QString &method, const QJsonObject &params, Callback cb)
 {
     if (!isRunning()) {
         if (cb)
             cb(QJsonValue(), RpcError{-32603, QStringLiteral("internal-error"),
                                       QStringLiteral("musictag-core is not running")});
-        return;
+        return -1;
     }
 
     const int id = m_nextId++;
@@ -73,6 +73,7 @@ void CoreHostClient::call(const QString &method, const QJsonObject &params, Call
     if (!params.isEmpty())
         msg.insert(QStringLiteral("params"), params);
     writeMessage(msg);
+    return id;
 }
 
 CoreHostClient::SyncResult CoreHostClient::callSync(const QString &method, const QJsonObject &params, int timeoutMs)
@@ -80,7 +81,7 @@ CoreHostClient::SyncResult CoreHostClient::callSync(const QString &method, const
     SyncResult out;
     bool done = false;
     QEventLoop loop;
-    call(method, params, [&](const QJsonValue &result, const RpcError &error) {
+    const int id = call(method, params, [&](const QJsonValue &result, const RpcError &error) {
         out.result = result;
         out.error = error;
         done = true;
@@ -90,8 +91,13 @@ CoreHostClient::SyncResult CoreHostClient::callSync(const QString &method, const
         QTimer::singleShot(timeoutMs, &loop, &QEventLoop::quit);
         loop.exec();
     }
-    if (!done)
+    if (!done) {
+        // Drop the still-registered callback: it captures `out`/`done`/`loop` by reference,
+        // and this frame is about to return, so a response arriving after this point would
+        // otherwise write through dangling references.
+        m_pending.remove(id);
         out.error = RpcError{-32603, QStringLiteral("internal-error"), QStringLiteral("timed out")};
+    }
     return out;
 }
 

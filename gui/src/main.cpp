@@ -63,6 +63,8 @@ int main(int argc, char *argv[])
     const QStringList args = parser.positionalArguments();
     if (!args.isEmpty())
         musicTag->openFolder(QUrl::fromLocalFile(args.first()));
+    else if (const QString last = MusicTag::MusicTagSettings::lastFolder(); !last.isEmpty())
+        musicTag->openFolder(QUrl::fromLocalFile(last));
 
     return app.exec();
 }

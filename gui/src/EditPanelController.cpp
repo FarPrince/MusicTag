@@ -92,7 +92,7 @@ void EditPanelController::commit(const QString &field, const QString &value)
         || col == FileTableModel::DiscNumberCol) {
         bool ok = false;
         const int n = value.trimmed().toInt(&ok);
-        v = (ok && n != 0) ? QVariant(n) : QVariant();
+        v = ok ? QVariant(n) : QVariant();
     } else {
         v = value;
     }

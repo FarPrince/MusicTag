@@ -134,7 +134,18 @@ public sealed class MusicTagService
         foreach (var item in req.Items)
         {
             ct.ThrowIfCancellationRequested();
-            var r = await SaveOneAsync(item, ct).ConfigureAwait(false);
+            WriteResultDto r;
+            try
+            {
+                r = await SaveOneAsync(item, ct).ConfigureAwait(false);
+            }
+            catch (RpcException ex)
+            {
+                // SaveOneAsync builds the edit before its own try so a malformed *single*
+                // request (saveFile) surfaces as a proper InvalidParams error; in a batch,
+                // one malformed item must not abort every other item's result.
+                r = new WriteResultDto(false, ex.Message, ex.DataCode);
+            }
             results.Add(new ItemWriteResultDto(item.Path, r.Ok, r.Error, r.Code));
         }
 
