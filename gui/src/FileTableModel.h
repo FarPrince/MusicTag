@@ -15,6 +15,7 @@ namespace MusicTag {
 class FileTableModel : public QAbstractTableModel
 {
     Q_OBJECT
+    Q_PROPERTY(int rowCount READ rowCount NOTIFY rowCountChanged)
 
 public:
     enum Column {
@@ -101,6 +102,7 @@ public:
 
 Q_SIGNALS:
     void rowDirtyChanged(int row);
+    void rowCountChanged();
 
 private:
     QVariant displayForColumn(const Row &r, Column c) const;

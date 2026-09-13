@@ -13,7 +13,7 @@
 # Network access is required during %build (NuGet restore for the helper).
 
 Name:           musictag
-Version:        2.0.1
+Version:        2.0.2
 Release:        1%{?dist}
 Summary:        Audio file tag editor for KDE (Mp3tag-style)
 
@@ -130,6 +130,20 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &> /dev/null || :
 kbuildsycoca6 --noincremental &> /dev/null || :
 
 %changelog
+* Sun Sep 13 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 2.0.2-1
+- Fix the side panel (album art + tag editor) never appearing until a file was selected;
+  it's now always visible, showing a "Nothing selected" placeholder like the rest of the
+  app already expected.
+- Fix header actions collapsing into a single dropdown menu regardless of window width;
+  they're back to being individual toolbar buttons, left-aligned and flush with the file
+  list below them.
+- Fix clicking a file in the list not updating the side panel — selection only worked
+  through the inline-edit-then-Enter flow before.
+- Fix "Normalize Separators" being permanently disabled by a file-count check that could
+  never evaluate true.
+- Fix the window title repeating "MusicTag" twice.
+- Fix Tab between cells while editing clearing the side panel's selection.
+
 * Sat Sep 12 2026 FarPrince <noreply@example.com> - 2.0.1-1
 - Fix a row-index mix-up between the sort/column proxies and the source model that could
   apply edits to the wrong file when a column sort was active.

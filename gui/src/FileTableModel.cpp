@@ -251,6 +251,7 @@ void FileTableModel::setRows(QList<Row> rows)
     beginResetModel();
     m_rows = std::move(rows);
     endResetModel();
+    Q_EMIT rowCountChanged();
 }
 
 void FileTableModel::clearRows()
@@ -258,6 +259,7 @@ void FileTableModel::clearRows()
     beginResetModel();
     m_rows.clear();
     endResetModel();
+    Q_EMIT rowCountChanged();
 }
 
 int FileTableModel::rowForPath(const QString &path) const

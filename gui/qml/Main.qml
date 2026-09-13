@@ -8,16 +8,15 @@ import org.kde.musictag
 Kirigami.ApplicationWindow {
     id: root
 
-    title: App.currentFolder.length > 0
-        ? i18nc("@title:window", "MusicTag — %1", App.currentFolder)
-        : i18nc("@title:window", "MusicTag")
+    // The platform (Plasma/Wayland) already appends the application's display name
+    // ("MusicTag") to whatever is set here, so this holds only the "document" part —
+    // otherwise the window title/task-switcher entry reads "MusicTag — path — MusicTag".
+    title: App.currentFolder
 
     minimumWidth: Kirigami.Units.gridUnit * 40
     minimumHeight: Kirigami.Units.gridUnit * 28
     width: Config.windowWidth > 0 ? Config.windowWidth : Kirigami.Units.gridUnit * 62
     height: Config.windowHeight > 0 ? Config.windowHeight : Kirigami.Units.gridUnit * 40
-
-    readonly property bool sidebarVisible: App.editPanel.enabled
 
     onClosing: (close) => {
         if (App.hasDirty()) {
@@ -36,12 +35,6 @@ Kirigami.ApplicationWindow {
         subtitle: i18n("Some changes could not be saved. Quit and discard them?")
         standardButtons: Kirigami.Dialog.Discard | Kirigami.Dialog.Cancel
         onDiscarded: Qt.quit()
-    }
-
-    globalDrawer: Kirigami.GlobalDrawer {
-        isMenu: true
-        actions: [openAction, saveAction, refreshAction, undoAction, redoAction,
-                  normalizeAction, lyricsAction, settingsAction]
     }
 
     Kirigami.Action {
@@ -147,9 +140,28 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    // A plain toolbar instead of Kirigami's per-page global toolbar: full control over
+    // alignment (flush left, flush with the file grid below) with no page title to strip out.
+    header: QQC2.ToolBar {
+        leftPadding: 0
+        RowLayout {
+            anchors.fill: parent
+            spacing: 0
+            QQC2.ToolButton { action: openAction }
+            QQC2.ToolButton { action: saveAction }
+            QQC2.ToolButton { action: refreshAction }
+            QQC2.ToolButton { action: undoAction }
+            QQC2.ToolButton { action: redoAction }
+            QQC2.ToolButton { action: normalizeAction }
+            QQC2.ToolButton { action: lyricsAction }
+            QQC2.ToolButton { action: settingsAction }
+            Item { Layout.fillWidth: true }
+        }
+    }
+
     pageStack.initialPage: Kirigami.Page {
-        title: root.title
         padding: 0
+        globalToolBarStyle: Kirigami.ApplicationHeaderStyle.None
 
         RowLayout {
             anchors.fill: parent
@@ -161,13 +173,12 @@ Kirigami.ApplicationWindow {
                 Layout.fillHeight: true
             }
 
-            Kirigami.Separator { Layout.fillHeight: true; visible: root.sidebarVisible }
+            Kirigami.Separator { Layout.fillHeight: true }
 
             QQC2.ScrollView {
                 id: sidebarScroll
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 22
                 Layout.fillHeight: true
-                visible: root.sidebarVisible
                 contentWidth: availableWidth
                 clip: true
 

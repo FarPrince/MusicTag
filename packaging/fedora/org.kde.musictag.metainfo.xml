@@ -62,6 +62,17 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="2.0.2" date="2026-09-13">
+      <description>
+        <p>
+          Bug-fix release: the album art / tag editor side panel now stays visible instead
+          of only appearing after a selection, header actions are individual toolbar
+          buttons again instead of a single dropdown, clicking a file in the list updates
+          the side panel, and a few smaller issues (Normalize Separators staying disabled,
+          a duplicated window title, Tab clearing the side panel while editing) are fixed.
+        </p>
+      </description>
+    </release>
     <release version="2.0.1" date="2026-09-12">
       <description>
         <p>

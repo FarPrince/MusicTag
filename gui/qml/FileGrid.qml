@@ -62,8 +62,19 @@ Item {
         id: selection
         model: gridRoot.gridModel
         onSelectionChanged: {
-            let rows = {};
             const idx = selection.selectedIndexes;
+            // TableView's own cell-to-cell navigation while a cell is being edited (e.g.
+            // Tab to the next column) clears the selection out from under us without
+            // touching currentRow — nothing else here observes that, so the sidebar would
+            // otherwise go blank for something that isn't a real deselect. Restore it.
+            if (idx.length === 0 && table.currentRow >= 0) {
+                const cur = table.index(table.currentRow, table.currentColumn);
+                if (cur.valid) {
+                    selection.setCurrentIndex(cur, ItemSelectionModel.ClearAndSelect | ItemSelectionModel.Rows);
+                    return;
+                }
+            }
+            let rows = {};
             for (let i = 0; i < idx.length; ++i)
                 rows[idx[i].row] = true;
             App.setSelection(Object.keys(rows).map(r => parseInt(r)));
@@ -189,6 +200,25 @@ Item {
                 selectionBehavior: TableView.SelectRows
                 selectionMode: TableView.ExtendedSelection
                 editTriggers: TableView.DoubleTapped | TableView.EditKeyPressed
+
+                // TableView only moves its own internal "current" index on click — it never
+                // touches selectionModel itself (that's only driven by keyboard navigation or
+                // a SelectionRectangle drag), so a plain click would never populate the
+                // sidebar. Mirror editBelow()'s call to select explicitly whenever the click
+                // (or arrow keys) moves current to a new row. A TapHandler/MouseArea on the
+                // delegate would do this too, but competes with editTriggers' own press
+                // handling for the same click and breaks double-tap-to-edit.
+                //
+                // currentRow briefly goes to -1 when focus leaves the view (e.g. Tab out of
+                // a cell editor); setCurrentIndex with the resulting invalid QModelIndex would
+                // clear the selection entirely, wiping the sidebar. Only act on a real row.
+                onCurrentRowChanged: {
+                    if (table.currentRow < 0)
+                        return;
+                    const idx = table.index(table.currentRow, table.currentColumn);
+                    if (idx.valid)
+                        selection.setCurrentIndex(idx, ItemSelectionModel.ClearAndSelect | ItemSelectionModel.Rows);
+                }
 
                 columnWidthProvider: function (column) {
                     const explicit = explicitColumnWidth(column);
