@@ -13,7 +13,7 @@
 # Network access is required during %build (NuGet restore for the helper).
 
 Name:           musictag
-Version:        2.0.2
+Version:        2.0.3
 Release:        1%{?dist}
 Summary:        Audio file tag editor for KDE (Mp3tag-style)
 
@@ -130,6 +130,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &> /dev/null || :
 kbuildsycoca6 --noincremental &> /dev/null || :
 
 %changelog
+* Sun Dec 13 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 2.0.3-1
+- Build QML as bytecode only: the binary no longer requires libQt6Qml.so.6(Qt_X.Y_PRIVATE_API), so Qt minor upgrades are no longer blocked by this package
+
 * Sun Sep 13 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 2.0.2-1
 - Fix the side panel (album art + tag editor) never appearing until a file was selected;
   it's now always visible, showing a "Nothing selected" placeholder like the rest of the
