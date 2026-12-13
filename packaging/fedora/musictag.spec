@@ -42,7 +42,8 @@ BuildRequires:  kf6-kcrash-devel
 BuildRequires:  kf6-kirigami-devel
 BuildRequires:  kf6-kitemmodels-devel
 # --- Helper build deps ---
-BuildRequires:  dotnet-sdk-%{dotnet_version}
+# Fedora 45 no longer ships the 8.0 SDK; any newer one builds the net8.0 helper (global.json rolls forward)
+BuildRequires:  (dotnet-sdk-8.0 or dotnet-sdk-9.0 or dotnet-sdk-10.0)
 # --- Validation ---
 BuildRequires:  libappstream-glib
 BuildRequires:  desktop-file-utils
