@@ -59,6 +59,9 @@ qt_add_qml_module(musictag
         qml/LyricsSearchPage.qml
         qml/SettingsPage.qml
 )
+# AOT-compiled QML references private Qt symbols, which makes RPM require
+# Qt_X.Y_PRIVATE_API and blocks every Qt minor upgrade. Bytecode only avoids that.
+set_target_properties(musictag PROPERTIES QT_QMLCACHEGEN_ARGUMENTS "--only-bytecode")
 
 target_link_libraries(musictag PRIVATE
     Qt6::Core
