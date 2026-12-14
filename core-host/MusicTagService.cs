@@ -46,7 +46,7 @@ public sealed class MusicTagService
         rpc.Register("searchLyrics", async (p, ct) => await SearchLyricsAsync(Parse<SearchLyricsParams>(p), ct).ConfigureAwait(false));
         rpc.Register("cancelLyricsSearch", (_, _) =>
         {
-            _lyricsCts?.Cancel();
+            CancelLyricsSearch(Volatile.Read(ref _lyricsCts));
             return Task.FromResult<object?>(new { ok = true });
         });
     }
@@ -191,16 +191,38 @@ public sealed class MusicTagService
     private async Task<LyricsSummaryDto> SearchLyricsAsync(SearchLyricsParams req, CancellationToken ct)
     {
         // Last-wins: a new search cancels any previous one still running.
-        _lyricsCts?.Cancel();
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        _lyricsCts = linked;
+        var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        CancelLyricsSearch(Interlocked.Exchange(ref _lyricsCts, linked));
 
         var progress = new Progress<LyricsFileResult>(r =>
             _ = _rpc.NotifyAsync("lyrics/progress",
                 new LyricsProgressDto(r.FileName, r.Outcome.ToString(), r.Current, r.Total)));
 
-        var result = await _lyrics.SearchAsync(req.Directories, progress, linked.Token).ConfigureAwait(false);
-        return new LyricsSummaryDto(result.Downloaded, result.AlreadyHadLyrics, result.NoMatch, result.Errors);
+        try
+        {
+            var result = await _lyrics.SearchAsync(req.Directories, progress, linked.Token).ConfigureAwait(false);
+            return new LyricsSummaryDto(result.Downloaded, result.AlreadyHadLyrics, result.NoMatch, result.Errors);
+        }
+        finally
+        {
+            // Forget the source before disposing it, so a cancelLyricsSearch that arrives
+            // afterwards never touches a disposed one. A newer search may already have
+            // replaced it, in which case the field is left alone.
+            Interlocked.CompareExchange(ref _lyricsCts, null, linked);
+            linked.Dispose();
+        }
+    }
+
+    private static void CancelLyricsSearch(CancellationTokenSource? cts)
+    {
+        try
+        {
+            cts?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The search finished and disposed its source between the lookup and the cancel.
+        }
     }
 
     // ---- helpers ----------------------------------------------------------------------

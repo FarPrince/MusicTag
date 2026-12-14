@@ -7,6 +7,12 @@ public sealed class LyricsSearchService : ILyricsSearchService
     // network-round-trip-per-file search meaningfully faster than one-at-a-time.
     private const int MaxConcurrency = 6;
 
+    private static readonly EnumerationOptions EnumerationOptionsForWalk = new()
+    {
+        RecurseSubdirectories = true,
+        IgnoreInaccessible = true,
+    };
+
     private readonly IAudioFileService _audioFileService;
     private readonly ILrcLibClient _lrcLibClient;
 
@@ -91,8 +97,19 @@ public sealed class LyricsSearchService : ILyricsSearchService
                 return LyricsFileOutcome.NoMatch;
             }
 
-            await File.WriteAllTextAsync(lrcPath, track.SyncedLyrics, ct).ConfigureAwait(false);
+            // CreateNew, not WriteAllText: a .lrc that appeared since the check above (or a
+            // symlink planted there) must never be overwritten.
+            await using (var stream = new FileStream(lrcPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            await using (var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false)))
+            {
+                await writer.WriteAsync(track.SyncedLyrics.AsMemory(), ct).ConfigureAwait(false);
+            }
+
             return LyricsFileOutcome.Downloaded;
+        }
+        catch (IOException) when (File.Exists(lrcPath))
+        {
+            return LyricsFileOutcome.AlreadyHadLyrics;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -115,7 +132,8 @@ public sealed class LyricsSearchService : ILyricsSearchService
                 continue;
             }
 
-            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            // One unreadable subfolder must not abort the walk, so skip what we can't open.
+            foreach (var file in Directory.EnumerateFiles(directory, "*", EnumerationOptionsForWalk))
             {
                 // Only files with a supported audio extension are ever considered — every
                 // other file the directory walk encounters (art, playlists, .lrc files

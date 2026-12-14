@@ -41,6 +41,7 @@ void CoreHostClient::start(const QString &program, const QStringList &arguments)
     m_arguments = arguments;
     m_stopping = false;
     m_buffer.clear();
+    m_launchTimer.restart();
     qCInfo(lcCoreHost).noquote() << "starting" << program << arguments.join(QLatin1Char(' '));
     m_process.start(program, arguments);
     if (m_process.waitForStarted(5000))
@@ -176,6 +177,15 @@ void CoreHostClient::onFinished(int exitCode, QProcess::ExitStatus status)
         return;
 
     Q_EMIT crashed();
+
+    // A helper that dies right after launch (missing runtime, bad install) would otherwise be
+    // respawned in a tight loop, so give up after a few quick exits in a row.
+    m_quickExits = m_launchTimer.isValid() && m_launchTimer.elapsed() < 3000 ? m_quickExits + 1 : 0;
+    if (m_quickExits >= 3) {
+        qCWarning(lcCoreHost) << "musictag-core keeps exiting right after launch; not restarting it";
+        return;
+    }
+
     // Respawn so the session survives a helper crash.
     if (!m_program.isEmpty())
         start(m_program, m_arguments);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -74,6 +75,8 @@ private:
     int m_nextId = 1;
     QHash<int, Callback> m_pending;
     bool m_stopping = false;
+    QElapsedTimer m_launchTimer;
+    int m_quickExits = 0;
 };
 
 } // namespace MusicTag

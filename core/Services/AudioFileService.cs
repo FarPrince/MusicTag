@@ -107,6 +107,11 @@ public sealed class AudioFileService : IAudioFileService
             throw new ArgumentException($"\"{newFileName}\" is not a valid filename.", nameof(newFileName));
         }
 
+        if (newFileName is "." or "..")
+        {
+            throw new ArgumentException($"\"{newFileName}\" is not a valid filename.", nameof(newFileName));
+        }
+
         var currentPath = file.FullPath;
         var newPath = Path.Combine(file.DirectoryPath, newFileName);
 
