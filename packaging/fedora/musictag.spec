@@ -13,7 +13,7 @@
 # Network access is required during %build (NuGet restore for the helper).
 
 Name:           musictag
-Version:        2.0.3
+Version:        2.0.4
 Release:        1%{?dist}
 Summary:        Audio file tag editor for KDE (Mp3tag-style)
 
@@ -131,6 +131,13 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &> /dev/null || :
 kbuildsycoca6 --noincremental &> /dev/null || :
 
 %changelog
+* Mon Dec 14 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 2.0.4-1
+- Fix a race when cancelling a lyrics search
+- An unreadable subfolder no longer aborts the lyrics search
+- Never overwrite an existing .lrc file
+- Stop restarting a helper that keeps exiting right after launch
+- Reject "." and ".." as filenames
+
 * Sun Dec 13 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 2.0.3-1
 - Build QML as bytecode only: the binary no longer requires libQt6Qml.so.6(Qt_X.Y_PRIVATE_API), so Qt minor upgrades are no longer blocked by this package
 
