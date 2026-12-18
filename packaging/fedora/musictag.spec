@@ -17,7 +17,7 @@ Version:        2.0.4
 Release:        1%{?dist}
 Summary:        Audio file tag editor for KDE (Mp3tag-style)
 
-License:        MIT
+License:        GPL-3.0-or-later
 URL:            https://github.com/FarPrince/MusicTag
 Source0:        %{name}-%{version}.tar.gz
 

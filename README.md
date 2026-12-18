@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license">
+  <img src="https://img.shields.io/badge/license-GPLv3-blue" alt="GPL-3.0-or-later license">
   <img src="https://img.shields.io/badge/formats-34-green" alt="34 audio formats">
   <img src="https://img.shields.io/badge/KDE-Plasma%206-1d99f3" alt="KDE Plasma 6">
 </p>
@@ -85,4 +85,4 @@ A Windows front-end is planned as a separate effort. Only the Linux/KDE front-en
 
 ## License
 
-MIT. See [LICENSE](LICENSE). ATL.NET (`z440.atl.core`, MIT) is bundled at runtime.
+GPL-3.0-or-later. See [LICENSE](LICENSE). ATL.NET (`z440.atl.core`, MIT) is bundled at runtime.
