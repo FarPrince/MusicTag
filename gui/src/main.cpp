@@ -26,7 +26,7 @@ int main(int argc, char *argv[])
                          i18n("MusicTag"),
                          u"2.0.4"_s,
                          i18n("Audio file tag editor"),
-                         KAboutLicense::MIT,
+                         KAboutLicense::GPL_V3,
                          i18n("© 2026 FarPrince"));
     aboutData.setHomepage(u"https://github.com/FarPrince/MusicTag"_s);
     aboutData.addAuthor(i18n("FarPrince"), QString(), QString(),
