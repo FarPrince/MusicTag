@@ -11,7 +11,9 @@
   <img src="https://img.shields.io/badge/KDE-Plasma%206-1d99f3" alt="KDE Plasma 6">
 </p>
 
-<!-- TODO screenshot of the main window: docs/images/main.png -->
+<p align="center">
+  <img src="docs/images/main.png" width="760" alt="The MusicTag main window: a list of tracks on the left, and album art and the tag editor for the selected track on the right">
+</p>
 
 ## Features
 
